@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import { createApp } from './app.js';
 import { loadAppConfig } from './config/app-config.js';
 import { createLogger } from './config/logger.js';
+import { createContainer } from './container.js';
 import { createDataSource } from './database/data-source.js';
 
 const config = loadAppConfig();
@@ -14,7 +15,8 @@ if (config.database.runMigrations) {
   logger.info({ applied: applied.map((migration) => migration.name) }, '[Server] migrations applied');
 }
 
-const app = createApp({ logger, dataSource });
+const container = createContainer(dataSource, config, logger);
+const app = createApp({ logger, dataSource, container });
 const server: Server = app.listen(config.server.port, config.server.host, () => {
   logger.info(
     { host: config.server.host, port: config.server.port },

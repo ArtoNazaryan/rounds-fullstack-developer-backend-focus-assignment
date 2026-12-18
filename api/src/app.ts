@@ -3,11 +3,14 @@ import express, { type Express } from 'express';
 import type { DataSource } from 'typeorm';
 import { createErrorHandler, notFoundHandler } from './common/http/error-handler.middleware.js';
 import type { Logger } from './config/logger.js';
+import type { IContainer } from './container.js';
+import { createCompetitorRouter } from './modules/competitors/routes/competitor.routes.js';
 import { createHealthRouter } from './modules/health/routes/health.routes.js';
 
 export interface IAppDependencies {
   logger: Logger;
   dataSource: DataSource;
+  container: IContainer;
 }
 
 export function createApp(deps: IAppDependencies): Express {
@@ -23,6 +26,7 @@ export function createApp(deps: IAppDependencies): Express {
       },
     }),
   );
+  app.use(createCompetitorRouter(deps.container.competitorController));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(deps.logger));
