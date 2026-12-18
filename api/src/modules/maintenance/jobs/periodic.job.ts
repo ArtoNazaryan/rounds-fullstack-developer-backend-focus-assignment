@@ -2,7 +2,6 @@ import type { IBackgroundJob } from '../../../common/jobs/background-jobs.js';
 import type { Logger } from '../../../config/logger.js';
 import type { IPeriodicJobOptions } from '../interfaces/periodic-job.interfaces.js';
 
-/** Runs a task on start and then every interval; never two runs at once. */
 export class PeriodicJob implements IBackgroundJob {
   private timer: NodeJS.Timeout | undefined;
   private current: Promise<void> | undefined;

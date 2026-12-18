@@ -34,7 +34,6 @@ export class PollerService {
     private readonly logger: Logger,
   ) {}
 
-  /** Fetches one competitor and stores the poll, whatever its outcome. Never throws. */
   async poll(competitorId: string): Promise<TPollResult> {
     // Fetch outside the transaction: a slow source must never hold database locks.
     const decision = decidePoll(await this.listingSource.fetchListing(competitorId));
@@ -86,7 +85,6 @@ export class PollerService {
     return poll.outcome;
   }
 
-  /** "Changed" always means: differs from the last complete listing we stored for this competitor. */
   private async compareAndStoreVersion(
     manager: EntityManager,
     competitorId: string,
@@ -138,13 +136,11 @@ export class PollerService {
     return new Date(from.getTime() + baseSeconds * 1_000 * (1 + jitter));
   }
 
-  /** The fetch happened but could not be saved (database trouble): the poll is retried, not lost silently. */
   private async handleSaveFailure(competitorId: string, error: unknown): Promise<TPollResult> {
     this.logger.error({ competitorId, error }, '[PollerService] could not save poll; will retry');
     try {
       await this.scheduleService.releaseLease(competitorId);
     } catch (releaseError) {
-      // The lease expires on its own; the competitor is claimed again after that.
       this.logger.error({ competitorId, error: releaseError }, '[PollerService] could not release lease');
     }
     return PollOutcome.Failed;

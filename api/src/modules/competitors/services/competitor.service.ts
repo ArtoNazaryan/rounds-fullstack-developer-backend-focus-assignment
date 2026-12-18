@@ -23,10 +23,6 @@ export class CompetitorService {
     return competitors.map((competitor) => toCompetitorDto(competitor, now));
   }
 
-  /**
-   * The source can't tell "unknown id" from "delisted for now", and sometimes can't answer at all.
-   * A 404 rejects the id (most likely a typo); no answer adds it as unverified and the first poll decides.
-   */
   async add(id: string): Promise<ICompetitorDto> {
     if (await this.competitorRepository.isActive(id)) throw alreadyTrackedError(id);
 

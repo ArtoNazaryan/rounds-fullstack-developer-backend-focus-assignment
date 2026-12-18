@@ -32,7 +32,6 @@ export class SummaryService {
     private readonly logger: Logger,
   ) {}
 
-  /** Queues a summary inside the poll's own transaction: the change and its pending summary commit together. */
   enqueue(manager: EntityManager, summary: INewSummary): Promise<void> {
     return this.summaryRepository.insertPending(manager, summary);
   }
@@ -55,7 +54,6 @@ export class SummaryService {
     return { ...(await this.usageRepository.today()), cap: this.options.dailyCap };
   }
 
-  /** One attempt at one summary. Never throws: every outcome ends in a stored state or a scheduled retry. */
   async process(job: ISummaryJob): Promise<void> {
     const summary = await this.summaryRepository.findPending(job.pollId);
     if (!summary) return;
@@ -75,7 +73,6 @@ export class SummaryService {
       return;
     }
 
-    // Every call counts, retries included; cache hits above are free.
     if (!(await this.usageRepository.tryReserve(this.options.dailyCap))) {
       await this.markFinal(
         summary,

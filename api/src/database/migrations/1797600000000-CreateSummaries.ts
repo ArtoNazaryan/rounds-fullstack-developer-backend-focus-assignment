@@ -4,8 +4,6 @@ export class CreateSummaries1797600000000 implements MigrationInterface {
   name = 'CreateSummaries1797600000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    // One row per changed poll. It is also the work queue: pending rows are claimed by the summary job,
-    // so an LLM outage only delays summaries and never touches the poll itself.
     await queryRunner.query(`
       CREATE TABLE summaries (
         poll_id         bigint      PRIMARY KEY REFERENCES polls (id) ON DELETE CASCADE,
@@ -26,7 +24,6 @@ export class CreateSummaries1797600000000 implements MigrationInterface {
       `CREATE INDEX summaries_queue_idx ON summaries (next_attempt_at) WHERE status = 'pending'`,
     );
 
-    // The same change (A -> B) seen again, by any competitor, reuses its summary instead of a paid call.
     await queryRunner.query(`
       CREATE TABLE summary_cache (
         previous_hash char(64)    NOT NULL,

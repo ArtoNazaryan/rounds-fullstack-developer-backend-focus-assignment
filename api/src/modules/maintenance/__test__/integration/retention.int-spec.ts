@@ -32,7 +32,6 @@ describe('RetentionService', () => {
     container = createIntegrationApp(dataSource, { listingSource }).container;
     await seedCompetitor(dataSource, ID);
 
-    // first ($39) -> changed ($29) -> unchanged, then age the first two polls past the window.
     listingSource.fetchListing
       .mockResolvedValueOnce(listedResult(makeRawListing({ price: '$39/mo' })))
       .mockResolvedValueOnce(listedResult(makeRawListing({ price: '$29/mo' })))

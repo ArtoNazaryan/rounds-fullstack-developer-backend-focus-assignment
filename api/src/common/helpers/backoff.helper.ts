@@ -1,7 +1,6 @@
 const JITTER_MIN = 0.8;
 const JITTER_SPAN = 0.4;
 
-/** Exponential backoff (base, 2×base, 4×base, …) capped at `maxMs`, with ±20% jitter so retries spread out. */
 export function retryDelayMs(
   attempt: number,
   baseMs: number,

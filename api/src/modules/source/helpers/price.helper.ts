@@ -5,7 +5,6 @@ import { normalizeText } from './text.helper.js';
 const SYMBOL_TO_CURRENCY: Readonly<Record<string, string>> = { $: 'USD', '€': 'EUR', '£': 'GBP' };
 const CURRENCY_TO_SYMBOL: Readonly<Record<string, string>> = { USD: '$', EUR: '€', GBP: '£' };
 
-/** Period spellings after "per " becomes "/" and spaces are removed. */
 const PERIOD_SPELLINGS: Readonly<Record<string, PricePeriod>> = {
   '/mo': PricePeriod.Month,
   '/month': PricePeriod.Month,
@@ -25,7 +24,6 @@ const FREE_PATTERN = /^free\b/i;
 // "$39/mo", "€39.00 / month", "USD 39 per month", "CHF 39/mo"
 const PRICE_PATTERN = /^(?:([$€£])|([A-Z]{3})\s*)(\d+(?:\.\d+)?)\s*(.*)$/;
 
-/** Reads any of the source's price formats; null when the text matches none of them. */
 export function parsePrice(raw: string): IParsedPrice | null {
   const text = normalizeText(raw);
   if (FREE_PATTERN.test(text)) return { amount: 0, currency: 'USD', period: PricePeriod.Month };
@@ -45,7 +43,6 @@ export function parsePrice(raw: string): IParsedPrice | null {
   return { amount: Number(amountText), currency, period };
 }
 
-/** One display form per price, e.g. "$29/mo", "€12.50/seat/mo", "CHF 99/yr" or "Free". */
 export function formatPrice(price: IParsedPrice): string {
   if (price.amount === 0) return 'Free';
   const amount = Number.isInteger(price.amount) ? String(price.amount) : price.amount.toFixed(2);
@@ -54,7 +51,6 @@ export function formatPrice(price: IParsedPrice): string {
   return `${money}${PERIOD_SUFFIX[price.period]}`;
 }
 
-/** Canonical price text; a price we can't read is kept as cleaned-up text and compared as such. */
 export function normalizePrice(raw: string): string {
   const parsed = parsePrice(raw);
   return parsed ? formatPrice(parsed) : normalizeText(raw);

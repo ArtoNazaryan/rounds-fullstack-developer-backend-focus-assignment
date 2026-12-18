@@ -9,7 +9,6 @@ import type { RateLimiter } from './rate-limiter.service.js';
 
 const DETAIL_MAX_CHARS = 200;
 
-/** Talks to the listing source over HTTP, the way a scraper talks to a website it doesn't control. */
 export class ListingSourceClient implements IListingSource {
   private readonly baseUrl: string;
 
@@ -32,7 +31,6 @@ export class ListingSourceClient implements IListingSource {
       result = await this.requestOnce(competitorId);
       if (result.outcome !== FetchOutcome.RateLimited) return result;
 
-      // Our budget is below the source's limit, so a 429 means someone else shares it: everyone waits.
       this.logger.warn(
         { competitorId, retryAfterMs: result.retryAfterMs, attempt },
         '[ListingSourceClient] rate limited by source; pausing all requests',

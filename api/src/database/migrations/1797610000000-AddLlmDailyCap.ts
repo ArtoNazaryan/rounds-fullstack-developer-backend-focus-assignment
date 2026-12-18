@@ -4,7 +4,6 @@ export class AddLlmDailyCap1797610000000 implements MigrationInterface {
   name = 'AddLlmDailyCap1797610000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    // One counter per UTC day, shared by every instance: the cap holds however many API instances run.
     await queryRunner.query(`
       CREATE TABLE llm_usage (
         day   date    PRIMARY KEY,

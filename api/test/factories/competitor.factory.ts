@@ -2,7 +2,6 @@ import type { DataSource } from 'typeorm';
 import { Competitor } from '../../src/modules/competitors/entities/competitor.entity.js';
 import { SourceStatus } from '../../src/modules/competitors/enums/source-status.enum.js';
 
-/** Inserts a tracked competitor directly, bypassing the source check. */
 export async function seedCompetitor(
   dataSource: DataSource,
   id: string,

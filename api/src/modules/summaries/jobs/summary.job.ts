@@ -9,7 +9,6 @@ export interface ISummaryJobOptions {
   llmTimeoutMs: number;
 }
 
-/** Margin on top of the LLM timeout, so a lease never expires while its call can still answer. */
 const LEASE_MARGIN_SECONDS = 30;
 
 export function createSummaryJob(

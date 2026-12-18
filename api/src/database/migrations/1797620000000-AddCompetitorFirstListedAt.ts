@@ -4,7 +4,6 @@ export class AddCompetitorFirstListedAt1797620000000 implements MigrationInterfa
   name = 'AddCompetitorFirstListedAt1797620000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    // When the source first returned a listing: tells "delisted for now" apart from "never found at source".
     await queryRunner.query(`ALTER TABLE competitors ADD COLUMN first_listed_at timestamptz`);
     await queryRunner.query(`
       UPDATE competitors c

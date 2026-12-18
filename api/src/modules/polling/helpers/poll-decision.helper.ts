@@ -5,7 +5,6 @@ import type { TSourceFetchResult } from '../../source/types/source-fetch-result.
 import { PollOutcome } from '../enums/poll-outcome.enum.js';
 import type { IPollDecision } from '../interfaces/poll-decision.interfaces.js';
 
-/** Turns a raw fetch result into a poll decision. Pure, so every branch is unit-tested. */
 export function decidePoll(result: TSourceFetchResult): IPollDecision {
   switch (result.outcome) {
     case FetchOutcome.Listed: {

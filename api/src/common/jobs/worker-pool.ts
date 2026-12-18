@@ -2,19 +2,13 @@ import type { Logger } from '../../config/logger.js';
 
 export interface IWorkerPoolOptions<TJob> {
   name: string;
-  /** How often to look for new work when idle. */
   tickMs: number;
-  /** Most jobs running at once. */
   concurrency: number;
   claim(limit: number): Promise<TJob[]>;
   process(job: TJob): Promise<unknown>;
   logger: Logger;
 }
 
-/**
- * Claims work from the database and runs it with bounded concurrency. Free slots are refilled as
- * soon as a job finishes, and `wake()` skips the wait when new work is known to exist.
- */
 export class WorkerPool<TJob> {
   private readonly running = new Set<Promise<void>>();
   private timer: NodeJS.Timeout | undefined;

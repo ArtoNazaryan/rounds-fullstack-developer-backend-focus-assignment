@@ -1,4 +1,3 @@
-/** Polls a condition until it holds; for behaviour driven by real timers and connections. */
 export async function waitFor(condition: () => boolean, timeoutMs = 3_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (!condition()) {

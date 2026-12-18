@@ -25,7 +25,6 @@ export class CompetitorRepository {
     return manager.findOne(Competitor, { where: { id }, lock: { mode: 'pessimistic_write' } });
   }
 
-  /** New competitors are due at once, so the first poll runs right after the add. */
   async insert(manager: EntityManager, id: string, sourceStatus: Status): Promise<void> {
     await manager.insert(Competitor, {
       id,
@@ -54,10 +53,6 @@ export class CompetitorRepository {
     return (result.affected ?? 0) > 0;
   }
 
-  /**
-   * Claims due competitors for one poller: `SKIP LOCKED` keeps two pollers off the same rows, and the
-   * lease keeps a slow poll from being claimed again before it finishes.
-   */
   claimDue(limit: number, leaseSeconds: number): Promise<string[]> {
     return this.dataSource.transaction(async (manager) => {
       const due = await manager
@@ -96,7 +91,6 @@ export class CompetitorRepository {
     });
   }
 
-  /** Frees the lease without touching the schedule; used when a poll could not be saved. */
   async releaseLease(id: string): Promise<void> {
     await this.dataSource.manager.update(Competitor, id, { pollLeaseUntil: null });
   }

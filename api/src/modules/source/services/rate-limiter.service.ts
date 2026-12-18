@@ -5,11 +5,6 @@ interface IWaiter {
   resolve(): void;
 }
 
-/**
- * One global budget for every request to the source, as the source enforces one limit across all ids.
- * A token bucket of size 1 spaces requests evenly instead of bursting; `pauseUntil` lets a 429 stop
- * everyone, not only the request that got it.
- */
 export class RateLimiter {
   private tokens = 1;
   private lastRefillAt = Date.now();
@@ -29,7 +24,6 @@ export class RateLimiter {
 
   pauseUntil(timestamp: number): void {
     this.pausedUntil = Math.max(this.pausedUntil, timestamp);
-    // Start slowly after the pause instead of with a saved-up token.
     this.tokens = 0;
     this.lastRefillAt = Math.max(Date.now(), this.pausedUntil);
     this.drain();

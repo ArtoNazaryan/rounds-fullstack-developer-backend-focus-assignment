@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity({ name: 'listing_versions' })
 export class ListingVersion {
-  /** bigserial: pg returns bigint as a string so it never loses precision. */
+  // bigserial: pg returns bigint as a string so it never loses precision.
   @PrimaryGeneratedColumn({ type: 'bigint' })
   id!: string;
 

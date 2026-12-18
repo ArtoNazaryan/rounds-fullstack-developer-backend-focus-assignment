@@ -29,7 +29,6 @@ const server: Server = app.listen(config.server.port, config.server.host, () => 
   );
 });
 
-// Every instance serves the API; only the elected leader polls and runs the other jobs.
 const leaderElection = config.jobs.enabled
   ? new LeaderElection({
       databaseUrl: config.database.url,
@@ -56,7 +55,6 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, '[Server] shutting down');
-  // In-flight polls and LLM calls get a chance to finish, but never longer than this.
   setTimeout(() => {
     logger.error('[Server] shutdown took too long; exiting');
     process.exit(1);

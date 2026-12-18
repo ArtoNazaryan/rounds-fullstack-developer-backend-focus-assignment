@@ -43,7 +43,6 @@ describe('daily LLM cap', () => {
     await dataSource.destroy();
   });
 
-  /** One change per competitor, each to a different price, so no summary comes from the cache. */
   async function produceChanges(count: number): Promise<void> {
     for (let index = 0; index < count; index += 1) {
       await produceChange(`competitor-${index}`, `$${20 + index}/mo`);

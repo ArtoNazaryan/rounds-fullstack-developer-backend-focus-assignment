@@ -9,10 +9,6 @@ function normalizeField(field: ListingField, value: string): string {
   return field === ListingField.Price ? normalizePrice(value) : normalizeText(value);
 }
 
-/**
- * Keeps only the four listing fields and puts each in canonical form. A field that is missing, null,
- * empty or not text makes the listing incomplete: comparing it would report a change that never happened.
- */
 export function normalizeListing(body: Record<string, unknown>): TNormalizeResult {
   const listing: INormalizedListing = { title: '', tagline: '', price: '', description: '' };
   const missingFields: ListingField[] = [];
@@ -28,7 +24,6 @@ export function normalizeListing(body: Record<string, unknown>): TNormalizeResul
   return { complete: true, listing, contentHash: hashListing(listing) };
 }
 
-/** Fingerprint of normalized content: equal hashes mean nothing that matters changed. */
 export function hashListing(listing: INormalizedListing): string {
   const canonical = JSON.stringify(LISTING_FIELDS.map((field) => [field, listing[field]]));
   return createHash('sha256').update(canonical).digest('hex');

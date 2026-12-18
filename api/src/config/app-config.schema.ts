@@ -6,7 +6,6 @@ export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', '
 const positiveInt = z.coerce.number().int().positive();
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
-/** Raw environment variables → typed, grouped config. Every variable is required: no hidden defaults. */
 export const appConfigSchema = z
   .object({
     NODE_ENV: z.enum(NODE_ENVS),

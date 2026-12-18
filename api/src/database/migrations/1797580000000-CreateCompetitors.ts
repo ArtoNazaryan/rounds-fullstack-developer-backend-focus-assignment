@@ -16,7 +16,6 @@ export class CreateCompetitors1797580000000 implements MigrationInterface {
         last_polled_at   timestamptz,
         last_changed_at  timestamptz
       )`);
-    // The scheduler only ever looks for active competitors that are due.
     await queryRunner.query(
       `CREATE INDEX competitors_due_idx ON competitors (next_poll_at) WHERE removed_at IS NULL`,
     );

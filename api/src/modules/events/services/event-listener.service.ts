@@ -10,7 +10,7 @@ const MAX_RECONNECT_DELAY_MS = 30_000;
 
 const appEventSchema = z.object({ type: z.enum(EventType), competitorId: z.string() });
 
-/** LISTENs on its own connection (LISTEN is per session) and fans events out to subscribers in this process. */
+// LISTEN is per session, so it needs its own connection outside the TypeORM pool.
 export class EventListener {
   private client: pg.Client | undefined;
   private readonly handlers = new Set<TEventHandler>();
@@ -36,7 +36,6 @@ export class EventListener {
     await client?.end().catch(() => undefined);
   }
 
-  /** Returns the unsubscribe function. */
   subscribe(handler: TEventHandler): () => void {
     this.handlers.add(handler);
     return () => this.handlers.delete(handler);
@@ -71,7 +70,6 @@ export class EventListener {
     for (const handler of this.handlers) handler(event);
   }
 
-  /** Events sent while disconnected are lost; clients also refetch on reconnect, so nothing stays stale. */
   private handleDisconnect(client: pg.Client, error: unknown): void {
     if (this.client && this.client !== client) return;
     this.client = undefined;

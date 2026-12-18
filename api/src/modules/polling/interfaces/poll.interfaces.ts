@@ -11,6 +11,5 @@ export interface INewPoll {
 
 export interface ITimelinePage {
   limit: number;
-  /** Only polls older than this poll id (keyset pagination). */
   beforeId: string | null;
 }

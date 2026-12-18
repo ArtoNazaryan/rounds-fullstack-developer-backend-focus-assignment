@@ -21,7 +21,6 @@ export class SummaryRepository {
     });
   }
 
-  /** Same pattern as the poll queue: SKIP LOCKED plus a lease that outlives one LLM call. */
   async claimDue(limit: number, leaseSeconds: number): Promise<ISummaryJob[]> {
     // For UPDATE ... RETURNING, TypeORM's postgres driver answers [rows, affectedCount].
     const [rows]: [IClaimedSummaryRow[], number] = await this.dataSource.query(
@@ -50,7 +49,6 @@ export class SummaryRepository {
     return this.dataSource.manager.findBy(Summary, { pollId: In([...pollIds]) });
   }
 
-  /** Only a pending row moves on: a late duplicate result can't overwrite a final state. */
   async markReady(manager: EntityManager, pollId: string, text: string): Promise<boolean> {
     return this.finish(manager, pollId, { status: SummaryStatus.Ready, text, error: null });
   }

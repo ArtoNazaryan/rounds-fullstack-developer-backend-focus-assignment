@@ -12,10 +12,8 @@ export interface IOpenAiSummarizerOptions {
 
 const MAX_OUTPUT_TOKENS = 200;
 const MAX_SUMMARY_CHARS = 600;
-/** Client errors that are about load or timing, not about the request itself. */
 const RETRYABLE_CLIENT_STATUSES: ReadonlySet<number> = new Set([408, 409, 429]);
 
-/** Any OpenAI-compatible Chat Completions API: OpenAI, Ollama, or the provided mock server. */
 export class OpenAiSummarizer implements ISummarizer {
   readonly model: string;
   private readonly client: OpenAI;

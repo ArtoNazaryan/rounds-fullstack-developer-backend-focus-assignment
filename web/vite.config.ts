@@ -9,7 +9,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       port: 5173,
-      // The browser only ever talks to /api on its own origin: same setup as nginx in Docker.
       proxy: { '/api': { target: env.API_PROXY_TARGET || DEFAULT_API_URL, changeOrigin: true } },
     },
     test: {

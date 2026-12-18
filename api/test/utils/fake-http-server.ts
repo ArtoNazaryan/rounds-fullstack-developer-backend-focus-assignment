@@ -5,14 +5,11 @@ export type TFakeHandler = (req: IncomingMessage, res: ServerResponse) => void;
 
 export interface IFakeHttpServer {
   baseUrl: string;
-  /** Requests received so far, by path. */
   requests: string[];
-  /** Replaces how the server answers; each request calls the current handler. */
   respondWith(handler: TFakeHandler): void;
   close(): Promise<void>;
 }
 
-/** A real HTTP server on a random port, so clients are tested through their actual network code. */
 export async function startFakeHttpServer(): Promise<IFakeHttpServer> {
   let handler: TFakeHandler = answerServerError;
   const requests: string[] = [];

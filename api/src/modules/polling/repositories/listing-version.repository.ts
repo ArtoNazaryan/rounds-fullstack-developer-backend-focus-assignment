@@ -21,7 +21,6 @@ export class ListingVersionRepository {
     );
   }
 
-  /** Versions no remaining poll points at, except each competitor's latest: the next poll compares against it. */
   async deleteUnreferenced(): Promise<number> {
     const [, deleted]: [unknown[], number] = await this.dataSource.query(`
       DELETE FROM listing_versions v

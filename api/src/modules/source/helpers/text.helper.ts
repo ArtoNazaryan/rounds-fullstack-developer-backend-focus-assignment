@@ -16,10 +16,6 @@ function decodeEntity(match: string, entity: string): string {
   return NAMED_ENTITIES[lower] ?? match;
 }
 
-/**
- * The same sentence arrives with HTML entities, padding, doubled spaces or a trailing newline.
- * None of that is a change, so every text field goes through this before it is compared or stored.
- */
 export function normalizeText(value: string): string {
   return value.replace(ENTITY_PATTERN, decodeEntity).normalize('NFC').replace(/\s+/g, ' ').trim();
 }

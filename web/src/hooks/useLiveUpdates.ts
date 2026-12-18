@@ -22,10 +22,6 @@ function parseEvent(data: string): ILiveEvent | null {
   return null;
 }
 
-/**
- * Subscribes to the server's event stream and refetches what an event says changed. The browser
- * reconnects on its own; after a reconnect everything is refetched, since events may have been missed.
- */
 export function useLiveUpdates(): void {
   const queryClient = useQueryClient();
 

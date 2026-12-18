@@ -39,7 +39,6 @@ describe('SummaryService', () => {
     await dataSource.destroy();
   });
 
-  /** Polls `id` twice (first listing, then a price change) and returns the queued summary. */
   async function produceChange(id = 'acme-crm', from = '$39/mo', to = '$29/mo'): Promise<Summary> {
     await seedCompetitor(dataSource, id);
     listingSource.fetchListing

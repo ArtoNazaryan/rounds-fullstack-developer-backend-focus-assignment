@@ -28,7 +28,6 @@ import { EventListener } from './modules/events/services/event-listener.service.
 import { EventPublisher } from './modules/events/services/event-publisher.service.js';
 import { LlmUsageController } from './modules/summaries/controllers/llm-usage.controller.js';
 
-/** Tests replace external I/O (the HTTP source, the LLM) with fakes at these ports. */
 export interface IContainerOverrides {
   listingSource?: IListingSource;
   summarizer?: ISummarizer;
@@ -44,11 +43,9 @@ export interface IContainer {
   snapshotController: SnapshotController;
   llmUsageController: LlmUsageController;
   backgroundJobs: BackgroundJobs;
-  /** Runs on every instance (not only the leader): each one serves its own SSE clients. */
   eventListener: EventListener;
 }
 
-/** Builds every service once and wires the dependencies by hand: small enough not to need a DI framework. */
 export function createContainer(
   dataSource: DataSource,
   config: TAppConfig,
@@ -95,7 +92,6 @@ export function createContainer(
     versionRepository,
     summaryService,
     eventPublisher,
-    // A change means a summary is waiting: start it now instead of at the next tick.
     { ...config.poll, onChange: () => summaryJob.wake() },
     logger,
   );

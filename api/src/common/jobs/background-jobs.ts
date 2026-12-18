@@ -3,7 +3,6 @@ export interface IBackgroundJob {
   stop(): Promise<void>;
 }
 
-/** Starts and stops every background job together, as one unit owned by the elected leader. */
 export class BackgroundJobs {
   constructor(private readonly jobs: readonly IBackgroundJob[]) {}
 

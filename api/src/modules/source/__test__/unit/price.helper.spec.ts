@@ -3,7 +3,6 @@ import { PricePeriod } from '../../enums/price-period.enum.js';
 import { normalizePrice, parsePrice } from '../../helpers/price.helper.js';
 
 describe('normalizePrice', () => {
-  // Every format listing-source-server.mjs can produce for the same price.
   it.each([
     ['$39/mo', '$39/mo'],
     ['$39 / month', '$39/mo'],

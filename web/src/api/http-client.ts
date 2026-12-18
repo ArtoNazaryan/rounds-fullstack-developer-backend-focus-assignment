@@ -20,7 +20,6 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-/** Fetches JSON from our API; any non-2xx answer becomes an ApiError with the server's message. */
 export async function request<TResponse>(path: string, init: RequestInit = {}): Promise<TResponse> {
   const response = await fetch(path, {
     ...init,

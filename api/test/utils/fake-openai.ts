@@ -1,7 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { sendJson } from './fake-http-server.js';
 
-/** A Chat Completions response in the full shape the OpenAI SDK validates. */
 export function sendCompletion(res: ServerResponse, content: string, finishReason = 'stop'): void {
   sendJson(res, 200, {
     id: 'chatcmpl-test',

@@ -11,7 +11,6 @@ export interface IIntegrationApp {
   container: IContainer;
 }
 
-/** The real app on the test database, with external I/O replaced through the container's ports. */
 export function createIntegrationApp(
   dataSource: DataSource,
   overrides: IContainerOverrides,

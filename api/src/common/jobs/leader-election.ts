@@ -3,7 +3,6 @@ import type { Logger } from '../../config/logger.js';
 
 export interface ILeaderElectionOptions {
   databaseUrl: string;
-  /** Any constant shared by every instance of this app. */
   lockKey: number;
   checkIntervalMs: number;
   onElected(): void | Promise<void>;
@@ -11,11 +10,7 @@ export interface ILeaderElectionOptions {
   logger: Logger;
 }
 
-/**
- * Exactly one instance runs the background jobs. Leadership is a Postgres session advisory lock: it
- * lives as long as its connection, so a crashed leader frees it and another instance takes over at its
- * next check. The lock needs its own connection, outside the TypeORM pool, because it belongs to a session.
- */
+// A session-level advisory lock, so it needs its own connection outside the TypeORM pool.
 export class LeaderElection {
   private client: pg.Client | undefined;
   private timer: NodeJS.Timeout | undefined;
@@ -101,7 +96,6 @@ export class LeaderElection {
     await this.options.onDemoted();
   }
 
-  /** The lock went with the connection, so another instance may already lead: stop first. */
   private async loseConnection(): Promise<void> {
     if (this.leader) await this.demote('connection lost');
     await this.disconnect();

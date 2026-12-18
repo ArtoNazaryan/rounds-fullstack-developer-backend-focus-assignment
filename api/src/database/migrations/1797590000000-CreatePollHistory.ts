@@ -4,7 +4,6 @@ export class CreatePollHistory1797590000000 implements MigrationInterface {
   name = 'CreatePollHistory1797590000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    // Full listing content, stored once per distinct version instead of once per poll.
     await queryRunner.query(`
       CREATE TABLE listing_versions (
         id            bigserial   PRIMARY KEY,
@@ -20,7 +19,6 @@ export class CreatePollHistory1797590000000 implements MigrationInterface {
       `CREATE INDEX listing_versions_latest_idx ON listing_versions (competitor_id, id DESC)`,
     );
 
-    // One small row per poll, whatever happened, so the timeline shows unchanged and failed polls too.
     await queryRunner.query(`
       CREATE TABLE polls (
         id                  bigserial   PRIMARY KEY,

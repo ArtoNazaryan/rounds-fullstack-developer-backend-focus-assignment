@@ -21,13 +21,11 @@ const REASON_BY_STATUS: Readonly<
   [SummaryStatus.CapReached]: SummaryUnavailableReason.DailyCapReached,
 };
 
-/** Null when a summary is there to show. */
 export function summaryUnavailableReason(
   outcome: PollOutcome,
   summaryStatus: SummaryStatus | null,
 ): SummaryUnavailableReason | null {
   if (outcome !== PollOutcome.Changed) return REASON_BY_OUTCOME[outcome];
   if (summaryStatus === SummaryStatus.Ready) return null;
-  // A change always queues a summary; a missing row would be a bug, shown as a failure rather than hidden.
   return summaryStatus ? REASON_BY_STATUS[summaryStatus] : SummaryUnavailableReason.LlmFailed;
 }

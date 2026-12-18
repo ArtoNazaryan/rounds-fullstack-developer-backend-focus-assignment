@@ -5,10 +5,6 @@ const TODAY_UTC = `(now() AT TIME ZONE 'UTC')::date`;
 export class LlmUsageRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  /**
-   * Takes one call from today's budget in a single atomic statement, so concurrent workers and
-   * instances can never overspend. Returns false when the budget is used up.
-   */
   async tryReserve(cap: number): Promise<boolean> {
     const rows: unknown[] = await this.dataSource.query(
       `INSERT INTO llm_usage (day, calls) VALUES (${TODAY_UTC}, 1)

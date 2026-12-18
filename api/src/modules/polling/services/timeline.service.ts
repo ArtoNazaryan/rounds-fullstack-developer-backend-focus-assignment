@@ -12,7 +12,6 @@ import type { ITimelinePage } from '../interfaces/poll.interfaces.js';
 import type { ISnapshotDto } from '../interfaces/snapshot-dto.interfaces.js';
 import type { PollRepository } from '../repositories/poll.repository.js';
 
-/** Reads a competitor's poll history for the timeline view. */
 export class TimelineService {
   constructor(
     private readonly competitorService: CompetitorService,

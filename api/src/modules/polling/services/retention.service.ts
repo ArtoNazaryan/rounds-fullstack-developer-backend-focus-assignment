@@ -10,7 +10,6 @@ export interface IRetentionResult {
   versionsDeleted: number;
 }
 
-/** Keeps poll history for the retention window (90 days by default) and nothing older. */
 export class RetentionService {
   constructor(
     private readonly pollRepository: PollRepository,

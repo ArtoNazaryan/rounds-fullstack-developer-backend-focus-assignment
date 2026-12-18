@@ -5,12 +5,9 @@ export const EVENTS_ROUTES = {
   stream: '/api/events',
 } as const;
 
-/** Comment lines keep idle proxies from closing the stream. */
 const HEARTBEAT_MS = 25_000;
-/** Tells the browser how long to wait before reconnecting. */
 const CLIENT_RETRY_MS = 3_000;
 
-/** Server-Sent Events: one-way push is all the UI needs, with built-in browser reconnects. */
 export function createEventsRouter(listener: EventListener): Router {
   const router = Router();
 

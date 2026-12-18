@@ -3,7 +3,6 @@ import { SummaryUnavailableReason } from '../enums/summary-unavailable-reason.en
 import type { IFieldChange, ISnapshot } from '../interfaces/snapshot.interfaces';
 import type { ITimelineEntry } from '../interfaces/timeline.interfaces';
 
-/** Folds runs of consecutive unchanged polls (newest first) into one entry; every other poll keeps its card. */
 export function buildTimeline(snapshots: readonly ISnapshot[]): ITimelineEntry[] {
   const entries: ITimelineEntry[] = [];
   for (const snapshot of snapshots) {
@@ -34,7 +33,6 @@ export function summaryReasonText(reason: SummaryUnavailableReason): string {
   return REASON_TEXT[reason];
 }
 
-/** Reasons where the plain field-by-field diff stands in for the missing summary. */
 export function showsChangesInstead(reason: SummaryUnavailableReason | null): boolean {
   return (
     reason === SummaryUnavailableReason.LlmFailed ||
@@ -54,7 +52,6 @@ export function fieldLabel(field: IFieldChange['field']): string {
   return FIELD_LABELS[field];
 }
 
-/** Headline for polls that brought back no listing. */
 export function noListingText(snapshot: ISnapshot): string {
   switch (snapshot.outcome) {
     case PollOutcome.NotListed:

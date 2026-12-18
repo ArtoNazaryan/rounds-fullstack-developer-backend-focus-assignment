@@ -7,7 +7,6 @@ export const HEALTH_ROUTES = {
 } as const;
 
 export interface IHealthRouterOptions {
-  /** Resolves when every dependency the API needs to serve traffic is reachable. */
   checkReadiness(): Promise<void>;
 }
 

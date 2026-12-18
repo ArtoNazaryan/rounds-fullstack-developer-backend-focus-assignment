@@ -8,7 +8,6 @@ export interface IPollJobOptions {
   concurrency: number;
 }
 
-/** Polls every competitor that is due. The source's rate limiter, not this concurrency, sets the pace. */
 export function createPollJob(
   scheduleService: CompetitorScheduleService,
   poller: PollerService,

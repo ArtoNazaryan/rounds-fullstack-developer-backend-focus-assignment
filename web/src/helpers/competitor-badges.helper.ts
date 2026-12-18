@@ -2,7 +2,6 @@ import { SourceStatus } from '../enums/source-status.enum';
 import type { IBadge } from '../interfaces/badge.interfaces';
 import type { ICompetitor } from '../interfaces/competitor.interfaces';
 
-/** The status labels a competitor row shows, most important first. */
 export function competitorBadges(competitor: ICompetitor): IBadge[] {
   const badges: IBadge[] = [];
 

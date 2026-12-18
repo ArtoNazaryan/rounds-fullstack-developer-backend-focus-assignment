@@ -3,7 +3,6 @@ import type { FetchOutcome } from '../enums/fetch-outcome.enum.js';
 
 export interface IListedFetchResult {
   outcome: FetchOutcome.Listed;
-  /** The parsed JSON body as received: noise fields and format variants included. */
   body: Record<string, unknown>;
 }
 

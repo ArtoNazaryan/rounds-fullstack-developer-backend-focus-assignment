@@ -1,7 +1,6 @@
 import type { Logger as TypeOrmLogger } from 'typeorm';
 import type { Logger } from '../config/logger.js';
 
-/** Routes TypeORM's own logging into pino, so all output stays structured. */
 export class PinoTypeOrmLogger implements TypeOrmLogger {
   constructor(private readonly logger: Logger) {}
 

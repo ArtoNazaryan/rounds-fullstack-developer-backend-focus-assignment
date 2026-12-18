@@ -1,4 +1,3 @@
-/** A raw listing body as the source sends it; override any field to build variants. */
 export function makeRawListing(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: 'acme-crm',
