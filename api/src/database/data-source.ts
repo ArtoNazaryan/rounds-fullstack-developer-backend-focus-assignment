@@ -2,14 +2,17 @@ import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import type { Logger } from '../config/logger.js';
 import { Competitor } from '../modules/competitors/entities/competitor.entity.js';
+import { ListingVersion } from '../modules/polling/entities/listing-version.entity.js';
+import { Poll } from '../modules/polling/entities/poll.entity.js';
 import { CreateCompetitors1797580000000 } from './migrations/1797580000000-CreateCompetitors.js';
+import { CreatePollHistory1797590000000 } from './migrations/1797590000000-CreatePollHistory.js';
 import { PinoTypeOrmLogger } from './typeorm-logger.js';
 
 const SLOW_QUERY_MS = 1_000;
 
 // Listed explicitly, not globbed: they load the same way under tsx, the build and the TypeORM CLI.
-const ENTITIES = [Competitor];
-const MIGRATIONS = [CreateCompetitors1797580000000];
+const ENTITIES = [Competitor, ListingVersion, Poll];
+const MIGRATIONS = [CreateCompetitors1797580000000, CreatePollHistory1797590000000];
 
 export interface IDataSourceOptions {
   logger?: Logger;

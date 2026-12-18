@@ -1,0 +1,115 @@
+import type { DataSource, EntityManager } from 'typeorm';
+import type { Logger } from '../../../config/logger.js';
+import type { CompetitorScheduleService } from '../../competitors/services/competitor-schedule.service.js';
+import type { IListingSource } from '../../source/interfaces/listing-source.interfaces.js';
+import { PollOutcome } from '../enums/poll-outcome.enum.js';
+import { decidePoll } from '../helpers/poll-decision.helper.js';
+import type { IListingToCompare, IPollDecision } from '../interfaces/poll-decision.interfaces.js';
+import type { INewPoll } from '../interfaces/poll.interfaces.js';
+import type { IPollerOptions } from '../interfaces/poller.interfaces.js';
+import type { ListingVersionRepository } from '../repositories/listing-version.repository.js';
+import type { PollRepository } from '../repositories/poll.repository.js';
+import type { TPollResult } from '../types/poll-result.types.js';
+
+export class PollerService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly listingSource: IListingSource,
+    private readonly scheduleService: CompetitorScheduleService,
+    private readonly pollRepository: PollRepository,
+    private readonly versionRepository: ListingVersionRepository,
+    private readonly options: IPollerOptions,
+    private readonly logger: Logger,
+  ) {}
+
+  /** Fetches one competitor and stores the poll, whatever its outcome. Never throws. */
+  async poll(competitorId: string): Promise<TPollResult> {
+    // Fetch outside the transaction: a slow source must never hold database locks.
+    const decision = decidePoll(await this.listingSource.fetchListing(competitorId));
+    const polledAt = new Date();
+
+    try {
+      const result = await this.dataSource.transaction((manager) =>
+        this.save(manager, competitorId, decision, polledAt),
+      );
+      this.logger.info({ competitorId, result, error: decision.error }, '[PollerService] polled');
+      if (result === PollOutcome.Changed) this.options.onChange?.();
+      return result;
+    } catch (error) {
+      return this.handleSaveFailure(competitorId, error);
+    }
+  }
+
+  private async save(
+    manager: EntityManager,
+    competitorId: string,
+    decision: IPollDecision,
+    polledAt: Date,
+  ): Promise<TPollResult> {
+    if (!(await this.scheduleService.lockActive(manager, competitorId))) return 'skipped';
+
+    const poll = decision.toCompare
+      ? await this.compareAndStoreVersion(manager, competitorId, decision.toCompare, polledAt)
+      : {
+          competitorId,
+          polledAt,
+          outcome: decision.outcome ?? PollOutcome.Failed,
+          versionId: null,
+          previousVersionId: null,
+          error: decision.error,
+        };
+
+    await this.pollRepository.insert(manager, poll);
+    await this.scheduleService.recordPoll(manager, competitorId, {
+      polledAt,
+      nextPollAt: this.nextPollAt(polledAt, decision.retrySoon),
+      ...(decision.sourceStatus ? { sourceStatus: decision.sourceStatus } : {}),
+      changed: poll.outcome === PollOutcome.Changed,
+    });
+    return poll.outcome;
+  }
+
+  /** "Changed" always means: differs from the last complete listing we stored for this competitor. */
+  private async compareAndStoreVersion(
+    manager: EntityManager,
+    competitorId: string,
+    { listing, contentHash }: IListingToCompare,
+    polledAt: Date,
+  ): Promise<INewPoll> {
+    const latest = await this.versionRepository.findLatest(manager, competitorId);
+    const base = { competitorId, polledAt, error: null };
+
+    if (latest?.contentHash === contentHash) {
+      return { ...base, outcome: PollOutcome.Unchanged, versionId: latest.id, previousVersionId: null };
+    }
+    const version = await this.versionRepository.insert(
+      manager,
+      competitorId,
+      listing,
+      contentHash,
+      polledAt,
+    );
+    return latest
+      ? { ...base, outcome: PollOutcome.Changed, versionId: version.id, previousVersionId: latest.id }
+      : { ...base, outcome: PollOutcome.First, versionId: version.id, previousVersionId: null };
+  }
+
+  private nextPollAt(from: Date, retrySoon: boolean): Date {
+    const { intervalSeconds, retrySeconds, jitterRatio } = this.options;
+    const baseSeconds = retrySoon ? Math.min(retrySeconds, intervalSeconds) : intervalSeconds;
+    const jitter = (Math.random() * 2 - 1) * jitterRatio;
+    return new Date(from.getTime() + baseSeconds * 1_000 * (1 + jitter));
+  }
+
+  /** The fetch happened but could not be saved (database trouble): the poll is retried, not lost silently. */
+  private async handleSaveFailure(competitorId: string, error: unknown): Promise<TPollResult> {
+    this.logger.error({ competitorId, error }, '[PollerService] could not save poll; will retry');
+    try {
+      await this.scheduleService.releaseLease(competitorId);
+    } catch (releaseError) {
+      // The lease expires on its own; the competitor is claimed again after that.
+      this.logger.error({ competitorId, error: releaseError }, '[PollerService] could not release lease');
+    }
+    return PollOutcome.Failed;
+  }
+}

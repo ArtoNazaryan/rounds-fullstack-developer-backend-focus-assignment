@@ -19,6 +19,12 @@ export const appConfigSchema = z
     SOURCE_TIMEOUT_MS: positiveInt,
     SOURCE_RATE_LIMIT_PER_SECOND: z.coerce.number().positive(),
     SOURCE_MAX_RATE_LIMIT_RETRIES: z.coerce.number().int().min(0),
+    POLL_INTERVAL_SECONDS: positiveInt,
+    POLL_RETRY_SECONDS: positiveInt,
+    POLL_JITTER_RATIO: z.coerce.number().min(0).max(0.5),
+    POLL_CONCURRENCY: positiveInt,
+    POLL_TICK_MS: positiveInt,
+    POLL_LEASE_SECONDS: positiveInt,
   })
   .transform((env) => ({
     server: {
@@ -36,5 +42,13 @@ export const appConfigSchema = z
       timeoutMs: env.SOURCE_TIMEOUT_MS,
       rateLimitPerSecond: env.SOURCE_RATE_LIMIT_PER_SECOND,
       maxRateLimitRetries: env.SOURCE_MAX_RATE_LIMIT_RETRIES,
+    },
+    poll: {
+      intervalSeconds: env.POLL_INTERVAL_SECONDS,
+      retrySeconds: env.POLL_RETRY_SECONDS,
+      jitterRatio: env.POLL_JITTER_RATIO,
+      concurrency: env.POLL_CONCURRENCY,
+      tickMs: env.POLL_TICK_MS,
+      leaseSeconds: env.POLL_LEASE_SECONDS,
     },
   }));

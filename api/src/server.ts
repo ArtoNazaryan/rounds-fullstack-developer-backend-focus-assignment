@@ -23,6 +23,11 @@ const server: Server = app.listen(config.server.port, config.server.host, () => 
     '[Server] CompetitorPulse API listening',
   );
 });
+container.pollJob.start();
+logger.info(
+  { intervalSeconds: config.poll.intervalSeconds, source: config.source.baseUrl },
+  '[Server] poller started',
+);
 
 let shuttingDown = false;
 
@@ -30,6 +35,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, '[Server] shutting down');
+  await container.pollJob.stop();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await dataSource.destroy();
   process.exit(0);

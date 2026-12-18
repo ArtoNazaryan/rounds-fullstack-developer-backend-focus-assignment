@@ -6,6 +6,7 @@ import type { Logger } from './config/logger.js';
 import type { IContainer } from './container.js';
 import { createCompetitorRouter } from './modules/competitors/routes/competitor.routes.js';
 import { createHealthRouter } from './modules/health/routes/health.routes.js';
+import { createSnapshotRouter } from './modules/polling/routes/snapshot.routes.js';
 
 export interface IAppDependencies {
   logger: Logger;
@@ -27,6 +28,7 @@ export function createApp(deps: IAppDependencies): Express {
     }),
   );
   app.use(createCompetitorRouter(deps.container.competitorController));
+  app.use(createSnapshotRouter(deps.container.snapshotController));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(deps.logger));

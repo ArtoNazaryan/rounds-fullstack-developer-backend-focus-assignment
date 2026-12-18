@@ -1,9 +1,17 @@
 import type { DataSource } from 'typeorm';
-import type { TAppConfig } from './config/types/app-config.types.js';
+import type { WorkerPool } from './common/jobs/worker-pool.js';
 import type { Logger } from './config/logger.js';
+import type { TAppConfig } from './config/types/app-config.types.js';
 import { CompetitorController } from './modules/competitors/controllers/competitor.controller.js';
 import { CompetitorRepository } from './modules/competitors/repositories/competitor.repository.js';
+import { CompetitorScheduleService } from './modules/competitors/services/competitor-schedule.service.js';
 import { CompetitorService } from './modules/competitors/services/competitor.service.js';
+import { SnapshotController } from './modules/polling/controllers/snapshot.controller.js';
+import { createPollJob } from './modules/polling/jobs/poll.job.js';
+import { ListingVersionRepository } from './modules/polling/repositories/listing-version.repository.js';
+import { PollRepository } from './modules/polling/repositories/poll.repository.js';
+import { PollerService } from './modules/polling/services/poller.service.js';
+import { TimelineService } from './modules/polling/services/timeline.service.js';
 import type { IListingSource } from './modules/source/interfaces/listing-source.interfaces.js';
 import { ListingSourceClient } from './modules/source/services/listing-source.client.js';
 import { RateLimiter } from './modules/source/services/rate-limiter.service.js';
@@ -14,9 +22,12 @@ export interface IContainerOverrides {
 }
 
 export interface IContainer {
-  listingSource: IListingSource;
   competitorService: CompetitorService;
+  scheduleService: CompetitorScheduleService;
+  pollerService: PollerService;
   competitorController: CompetitorController;
+  snapshotController: SnapshotController;
+  pollJob: WorkerPool<string>;
 }
 
 /** Builds every service once and wires the dependencies by hand: small enough not to need a DI framework. */
@@ -34,16 +45,28 @@ export function createContainer(
       logger,
     );
 
-  const competitorService = new CompetitorService(
+  const competitorRepository = new CompetitorRepository(dataSource);
+  const competitorService = new CompetitorService(dataSource, competitorRepository, listingSource, logger);
+  const scheduleService = new CompetitorScheduleService(competitorRepository, config.poll.leaseSeconds);
+
+  const pollRepository = new PollRepository(dataSource);
+  const pollerService = new PollerService(
     dataSource,
-    new CompetitorRepository(dataSource),
     listingSource,
+    scheduleService,
+    pollRepository,
+    new ListingVersionRepository(),
+    config.poll,
     logger,
   );
+  const timelineService = new TimelineService(competitorService, pollRepository);
 
   return {
-    listingSource,
     competitorService,
+    scheduleService,
+    pollerService,
     competitorController: new CompetitorController(competitorService),
+    snapshotController: new SnapshotController(timelineService),
+    pollJob: createPollJob(scheduleService, pollerService, config.poll, logger),
   };
 }

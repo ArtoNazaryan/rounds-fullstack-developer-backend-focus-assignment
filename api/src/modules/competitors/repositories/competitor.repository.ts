@@ -1,6 +1,7 @@
-import { IsNull, type DataSource, type EntityManager } from 'typeorm';
+import { In, IsNull, type DataSource, type EntityManager } from 'typeorm';
 import { Competitor } from '../entities/competitor.entity.js';
 import type { SourceStatus } from '../enums/source-status.enum.js';
+import type { IPollBookkeeping } from '../interfaces/competitor-schedule.interfaces.js';
 
 export class CompetitorRepository {
   constructor(private readonly dataSource: DataSource) {}
@@ -41,5 +42,49 @@ export class CompetitorRepository {
       { removedAt: () => 'now()', pollLeaseUntil: null },
     );
     return (result.affected ?? 0) > 0;
+  }
+
+  /**
+   * Claims due competitors for one poller: `SKIP LOCKED` keeps two pollers off the same rows, and the
+   * lease keeps a slow poll from being claimed again before it finishes.
+   */
+  claimDue(limit: number, leaseSeconds: number): Promise<string[]> {
+    return this.dataSource.transaction(async (manager) => {
+      const due = await manager
+        .createQueryBuilder(Competitor, 'competitor')
+        .select('competitor.id')
+        .where('competitor.removedAt IS NULL')
+        .andWhere('competitor.nextPollAt <= now()')
+        .andWhere('(competitor.pollLeaseUntil IS NULL OR competitor.pollLeaseUntil < now())')
+        .orderBy('competitor.nextPollAt', 'ASC')
+        .limit(limit)
+        .setLock('pessimistic_write')
+        .setOnLocked('skip_locked')
+        .getMany();
+      if (due.length === 0) return [];
+
+      const ids = due.map((competitor) => competitor.id);
+      await manager.update(
+        Competitor,
+        { id: In(ids) },
+        { pollLeaseUntil: () => `now() + make_interval(secs => ${Number(leaseSeconds)})` },
+      );
+      return ids;
+    });
+  }
+
+  async recordPoll(manager: EntityManager, id: string, bookkeeping: IPollBookkeeping): Promise<void> {
+    await manager.update(Competitor, id, {
+      lastPolledAt: bookkeeping.polledAt,
+      nextPollAt: bookkeeping.nextPollAt,
+      pollLeaseUntil: null,
+      ...(bookkeeping.sourceStatus ? { sourceStatus: bookkeeping.sourceStatus } : {}),
+      ...(bookkeeping.changed ? { lastChangedAt: bookkeeping.polledAt } : {}),
+    });
+  }
+
+  /** Frees the lease without touching the schedule; used when a poll could not be saved. */
+  async releaseLease(id: string): Promise<void> {
+    await this.dataSource.manager.update(Competitor, id, { pollLeaseUntil: null });
   }
 }
