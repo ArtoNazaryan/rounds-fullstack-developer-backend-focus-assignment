@@ -8,9 +8,10 @@ export const SYSTEM_PROMPT = [
 ].join(' ');
 
 // Changed fields go first: the mock LLM echoes only the start of the prompt.
+// Only listing content goes in, so a summary cached by content hashes fits any competitor.
 export function buildUserPrompt(request: ISummaryRequest): string {
   const lines = request.changes.map(
     (change) => `- ${change.field}: ${JSON.stringify(change.before)} -> ${JSON.stringify(change.after)}`,
   );
-  return [`Changes to "${request.title}" (competitor id ${request.competitorId}):`, ...lines].join('\n');
+  return [`Changes to "${request.title}":`, ...lines].join('\n');
 }
