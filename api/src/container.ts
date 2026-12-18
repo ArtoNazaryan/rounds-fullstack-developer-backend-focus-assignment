@@ -15,16 +15,24 @@ import { TimelineService } from './modules/polling/services/timeline.service.js'
 import type { IListingSource } from './modules/source/interfaces/listing-source.interfaces.js';
 import { ListingSourceClient } from './modules/source/services/listing-source.client.js';
 import { RateLimiter } from './modules/source/services/rate-limiter.service.js';
+import type { ISummarizer } from './modules/summaries/interfaces/summary-request.interfaces.js';
+import { createSummaryJob } from './modules/summaries/jobs/summary.job.js';
+import { SummaryCacheRepository } from './modules/summaries/repositories/summary-cache.repository.js';
+import { SummaryRepository } from './modules/summaries/repositories/summary.repository.js';
+import { OpenAiSummarizer } from './modules/summaries/services/openai-summarizer.service.js';
+import { SummaryService } from './modules/summaries/services/summary.service.js';
 
+/** Tests replace external I/O (the HTTP source, the LLM) with fakes at these ports. */
 export interface IContainerOverrides {
-  /** Tests replace the real HTTP source with a fake at this port. */
   listingSource?: IListingSource;
+  summarizer?: ISummarizer;
 }
 
 export interface IContainer {
   competitorService: CompetitorService;
   scheduleService: CompetitorScheduleService;
   pollerService: PollerService;
+  summaryService: SummaryService;
   competitorController: CompetitorController;
   snapshotController: SnapshotController;
   backgroundJobs: BackgroundJobs;
@@ -44,10 +52,25 @@ export function createContainer(
       new RateLimiter({ ratePerSecond: config.source.rateLimitPerSecond }),
       logger,
     );
+  const summarizer = overrides.summarizer ?? new OpenAiSummarizer(config.llm);
 
   const competitorRepository = new CompetitorRepository(dataSource);
   const competitorService = new CompetitorService(dataSource, competitorRepository, listingSource, logger);
   const scheduleService = new CompetitorScheduleService(competitorRepository, config.poll.leaseSeconds);
+
+  const summaryService = new SummaryService(
+    dataSource,
+    new SummaryRepository(dataSource),
+    new SummaryCacheRepository(dataSource),
+    summarizer,
+    config.llm,
+    logger,
+  );
+  const summaryJob = createSummaryJob(
+    summaryService,
+    { tickMs: config.llm.tickMs, concurrency: config.llm.concurrency, llmTimeoutMs: config.llm.timeoutMs },
+    logger,
+  );
 
   const pollRepository = new PollRepository(dataSource);
   const pollerService = new PollerService(
@@ -56,17 +79,23 @@ export function createContainer(
     scheduleService,
     pollRepository,
     new ListingVersionRepository(),
-    config.poll,
+    summaryService,
+    // A change means a summary is waiting: start it now instead of at the next tick.
+    { ...config.poll, onChange: () => summaryJob.wake() },
     logger,
   );
-  const timelineService = new TimelineService(competitorService, pollRepository);
+  const timelineService = new TimelineService(competitorService, pollRepository, summaryService);
 
   return {
     competitorService,
     scheduleService,
     pollerService,
+    summaryService,
     competitorController: new CompetitorController(competitorService),
     snapshotController: new SnapshotController(timelineService),
-    backgroundJobs: new BackgroundJobs([createPollJob(scheduleService, pollerService, config.poll, logger)]),
+    backgroundJobs: new BackgroundJobs([
+      createPollJob(scheduleService, pollerService, config.poll, logger),
+      summaryJob,
+    ]),
   };
 }

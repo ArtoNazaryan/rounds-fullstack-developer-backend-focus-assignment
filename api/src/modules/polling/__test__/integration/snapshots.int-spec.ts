@@ -66,6 +66,7 @@ describe('GET /api/competitors/:id/snapshots', () => {
       description: 'Track leads & deals in one place.',
       changed: true,
       summary: null,
+      summaryStatus: 'pending',
       error: null,
     });
     expect(Date.parse(changed?.fetchedAt ?? '')).not.toBeNaN();
@@ -75,6 +76,7 @@ describe('GET /api/competitors/:id/snapshots', () => {
     const failed = (await request(app).get(`/api/competitors/${ID}/snapshots`)).body[1] as ISnapshotDto;
 
     expect(failed).toMatchObject({
+      summaryStatus: null,
       title: null,
       price: null,
       changed: false,

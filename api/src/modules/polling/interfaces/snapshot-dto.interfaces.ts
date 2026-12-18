@@ -1,3 +1,4 @@
+import type { SummaryStatus } from '../../summaries/enums/summary-status.enum.js';
 import type { PollOutcome } from '../enums/poll-outcome.enum.js';
 
 /**
@@ -14,6 +15,9 @@ export interface ISnapshotDto {
   description: string | null;
   /** Differs, in a way that matters, from the previous listing. */
   changed: boolean;
+  /** The LLM summary; null until it is ready, or when there is none (see summaryStatus). */
   summary: string | null;
+  /** Null when the poll needs no summary (anything but a change). */
+  summaryStatus: SummaryStatus | null;
   error: string | null;
 }

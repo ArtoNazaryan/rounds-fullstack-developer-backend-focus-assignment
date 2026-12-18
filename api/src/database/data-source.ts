@@ -6,13 +6,20 @@ import { ListingVersion } from '../modules/polling/entities/listing-version.enti
 import { Poll } from '../modules/polling/entities/poll.entity.js';
 import { CreateCompetitors1797580000000 } from './migrations/1797580000000-CreateCompetitors.js';
 import { CreatePollHistory1797590000000 } from './migrations/1797590000000-CreatePollHistory.js';
+import { CreateSummaries1797600000000 } from './migrations/1797600000000-CreateSummaries.js';
+import { Summary } from '../modules/summaries/entities/summary.entity.js';
+import { SummaryCacheEntry } from '../modules/summaries/entities/summary-cache.entity.js';
 import { PinoTypeOrmLogger } from './typeorm-logger.js';
 
 const SLOW_QUERY_MS = 1_000;
 
 // Listed explicitly, not globbed: they load the same way under tsx, the build and the TypeORM CLI.
-const ENTITIES = [Competitor, ListingVersion, Poll];
-const MIGRATIONS = [CreateCompetitors1797580000000, CreatePollHistory1797590000000];
+const ENTITIES = [Competitor, ListingVersion, Poll, Summary, SummaryCacheEntry];
+const MIGRATIONS = [
+  CreateCompetitors1797580000000,
+  CreatePollHistory1797590000000,
+  CreateSummaries1797600000000,
+];
 
 export interface IDataSourceOptions {
   logger?: Logger;

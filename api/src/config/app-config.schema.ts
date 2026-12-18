@@ -27,6 +27,14 @@ export const appConfigSchema = z
     POLL_LEASE_SECONDS: positiveInt,
     BACKGROUND_JOBS_ENABLED: booleanFlag,
     LEADER_CHECK_MS: positiveInt,
+    LLM_BASE_URL: z.url({ protocol: /^https?$/ }),
+    LLM_API_KEY: z.string().min(1),
+    LLM_MODEL: z.string().min(1),
+    LLM_TIMEOUT_MS: positiveInt,
+    LLM_MAX_ATTEMPTS: positiveInt,
+    LLM_RETRY_BASE_MS: positiveInt,
+    LLM_CONCURRENCY: positiveInt,
+    SUMMARY_TICK_MS: positiveInt,
   })
   .transform((env) => ({
     server: {
@@ -56,5 +64,15 @@ export const appConfigSchema = z
     jobs: {
       enabled: env.BACKGROUND_JOBS_ENABLED,
       leaderCheckMs: env.LEADER_CHECK_MS,
+    },
+    llm: {
+      baseUrl: env.LLM_BASE_URL,
+      apiKey: env.LLM_API_KEY,
+      model: env.LLM_MODEL,
+      timeoutMs: env.LLM_TIMEOUT_MS,
+      maxAttempts: env.LLM_MAX_ATTEMPTS,
+      retryBaseMs: env.LLM_RETRY_BASE_MS,
+      concurrency: env.LLM_CONCURRENCY,
+      tickMs: env.SUMMARY_TICK_MS,
     },
   }));

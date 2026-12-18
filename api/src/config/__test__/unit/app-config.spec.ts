@@ -20,6 +20,14 @@ const VALID_ENV = {
   POLL_LEASE_SECONDS: '120',
   BACKGROUND_JOBS_ENABLED: 'true',
   LEADER_CHECK_MS: '5000',
+  LLM_BASE_URL: 'http://localhost:4001/v1',
+  LLM_API_KEY: 'mock-key',
+  LLM_MODEL: 'mock-llm',
+  LLM_TIMEOUT_MS: '15000',
+  LLM_MAX_ATTEMPTS: '4',
+  LLM_RETRY_BASE_MS: '2000',
+  LLM_CONCURRENCY: '4',
+  SUMMARY_TICK_MS: '1000',
 };
 
 describe('loadAppConfig', () => {

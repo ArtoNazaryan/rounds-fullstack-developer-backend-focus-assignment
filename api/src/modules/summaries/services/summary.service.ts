@@ -1,0 +1,105 @@
+import type { DataSource, EntityManager } from 'typeorm';
+import { retryDelayMs } from '../../../common/helpers/backoff.helper.js';
+import type { Logger } from '../../../config/logger.js';
+import type { Summary } from '../entities/summary.entity.js';
+import { SummaryStatus } from '../enums/summary-status.enum.js';
+import { LlmPermanentError, LlmUnusableResponseError } from '../errors/llm.errors.js';
+import type {
+  INewSummary,
+  ISummarizer,
+  ISummaryJob,
+  ISummaryOptions,
+  ISummaryView,
+} from '../interfaces/summary-request.interfaces.js';
+import type { SummaryCacheRepository } from '../repositories/summary-cache.repository.js';
+import type { SummaryRepository } from '../repositories/summary.repository.js';
+
+const MAX_RETRY_DELAY_MS = 5 * 60_000;
+
+export class SummaryService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly summaryRepository: SummaryRepository,
+    private readonly cacheRepository: SummaryCacheRepository,
+    private readonly summarizer: ISummarizer,
+    private readonly options: ISummaryOptions,
+    private readonly logger: Logger,
+  ) {}
+
+  /** Queues a summary inside the poll's own transaction: the change and its pending summary commit together. */
+  enqueue(manager: EntityManager, summary: INewSummary): Promise<void> {
+    return this.summaryRepository.insertPending(manager, summary);
+  }
+
+  claimDue(limit: number, leaseSeconds: number): Promise<ISummaryJob[]> {
+    return this.summaryRepository.claimDue(limit, leaseSeconds);
+  }
+
+  async findForPolls(pollIds: readonly string[]): Promise<Map<string, ISummaryView>> {
+    const summaries = await this.summaryRepository.findByPollIds(pollIds);
+    return new Map(
+      summaries.map((summary) => [
+        summary.pollId,
+        { status: summary.status, text: summary.text, error: summary.error },
+      ]),
+    );
+  }
+
+  /** One attempt at one summary. Never throws: every outcome ends in a stored state or a scheduled retry. */
+  async process(job: ISummaryJob): Promise<void> {
+    const summary = await this.summaryRepository.findPending(job.pollId);
+    if (!summary) return;
+
+    const cached = await this.cacheRepository.find(
+      summary.previousHash,
+      summary.currentHash,
+      this.summarizer.model,
+    );
+    if (cached) {
+      await this.summaryRepository.markReady(this.dataSource.manager, summary.pollId, cached);
+      this.logger.info({ pollId: summary.pollId }, '[SummaryService] summary served from cache, no LLM call');
+      return;
+    }
+
+    try {
+      const text = await this.summarizer.summarize(summary.request);
+      await this.saveReady(summary, text);
+      this.logger.info({ pollId: summary.pollId, attempt: job.attempt }, '[SummaryService] summary ready');
+    } catch (error) {
+      await this.handleFailure(summary, job.attempt, error);
+    }
+  }
+
+  private async saveReady(summary: Summary, text: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.summaryRepository.markReady(manager, summary.pollId, text);
+      await this.cacheRepository.save(
+        manager,
+        summary.previousHash,
+        summary.currentHash,
+        this.summarizer.model,
+        text,
+      );
+    });
+  }
+
+  private async handleFailure(summary: Summary, attempt: number, error: unknown): Promise<void> {
+    const message = error instanceof Error ? error.message : String(error);
+    const context = { pollId: summary.pollId, attempt, error: message };
+
+    if (error instanceof LlmUnusableResponseError) {
+      this.logger.warn(context, '[SummaryService] unusable LLM answer');
+      await this.summaryRepository.markFinal(summary.pollId, SummaryStatus.Unusable, message);
+      return;
+    }
+    if (error instanceof LlmPermanentError || attempt >= this.options.maxAttempts) {
+      this.logger.error(context, '[SummaryService] summary failed for good');
+      await this.summaryRepository.markFinal(summary.pollId, SummaryStatus.Failed, message);
+      return;
+    }
+
+    const delayMs = retryDelayMs(attempt, this.options.retryBaseMs, MAX_RETRY_DELAY_MS);
+    this.logger.warn({ ...context, retryInMs: delayMs }, '[SummaryService] summary failed; will retry');
+    await this.summaryRepository.scheduleRetry(summary.pollId, new Date(Date.now() + delayMs), message);
+  }
+}
