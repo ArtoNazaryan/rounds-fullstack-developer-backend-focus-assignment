@@ -1,5 +1,7 @@
 import type { Server } from 'node:http';
 import { createApp } from './app.js';
+import { LeaderElection } from './common/jobs/leader-election.js';
+import { LEADER_LOCK_KEY } from './common/jobs/leader-lock.constants.js';
 import { loadAppConfig } from './config/app-config.js';
 import { createLogger } from './config/logger.js';
 import { createContainer } from './container.js';
@@ -23,10 +25,26 @@ const server: Server = app.listen(config.server.port, config.server.host, () => 
     '[Server] CompetitorPulse API listening',
   );
 });
-container.pollJob.start();
+
+// Every instance serves the API; only the elected leader polls and runs the other jobs.
+const leaderElection = config.jobs.enabled
+  ? new LeaderElection({
+      databaseUrl: config.database.url,
+      lockKey: LEADER_LOCK_KEY,
+      checkIntervalMs: config.jobs.leaderCheckMs,
+      onElected: () => container.backgroundJobs.start(),
+      onDemoted: () => container.backgroundJobs.stop(),
+      logger,
+    })
+  : undefined;
+leaderElection?.start();
 logger.info(
-  { intervalSeconds: config.poll.intervalSeconds, source: config.source.baseUrl },
-  '[Server] poller started',
+  {
+    backgroundJobs: config.jobs.enabled,
+    pollIntervalSeconds: config.poll.intervalSeconds,
+    source: config.source.baseUrl,
+  },
+  '[Server] started',
 );
 
 let shuttingDown = false;
@@ -35,7 +53,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, '[Server] shutting down');
-  await container.pollJob.stop();
+  await leaderElection?.stop();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await dataSource.destroy();
   process.exit(0);

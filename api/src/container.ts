@@ -1,5 +1,5 @@
 import type { DataSource } from 'typeorm';
-import type { WorkerPool } from './common/jobs/worker-pool.js';
+import { BackgroundJobs } from './common/jobs/background-jobs.js';
 import type { Logger } from './config/logger.js';
 import type { TAppConfig } from './config/types/app-config.types.js';
 import { CompetitorController } from './modules/competitors/controllers/competitor.controller.js';
@@ -27,7 +27,7 @@ export interface IContainer {
   pollerService: PollerService;
   competitorController: CompetitorController;
   snapshotController: SnapshotController;
-  pollJob: WorkerPool<string>;
+  backgroundJobs: BackgroundJobs;
 }
 
 /** Builds every service once and wires the dependencies by hand: small enough not to need a DI framework. */
@@ -67,6 +67,6 @@ export function createContainer(
     pollerService,
     competitorController: new CompetitorController(competitorService),
     snapshotController: new SnapshotController(timelineService),
-    pollJob: createPollJob(scheduleService, pollerService, config.poll, logger),
+    backgroundJobs: new BackgroundJobs([createPollJob(scheduleService, pollerService, config.poll, logger)]),
   };
 }

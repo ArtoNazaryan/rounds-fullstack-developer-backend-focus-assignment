@@ -25,6 +25,8 @@ export const appConfigSchema = z
     POLL_CONCURRENCY: positiveInt,
     POLL_TICK_MS: positiveInt,
     POLL_LEASE_SECONDS: positiveInt,
+    BACKGROUND_JOBS_ENABLED: booleanFlag,
+    LEADER_CHECK_MS: positiveInt,
   })
   .transform((env) => ({
     server: {
@@ -50,5 +52,9 @@ export const appConfigSchema = z
       concurrency: env.POLL_CONCURRENCY,
       tickMs: env.POLL_TICK_MS,
       leaseSeconds: env.POLL_LEASE_SECONDS,
+    },
+    jobs: {
+      enabled: env.BACKGROUND_JOBS_ENABLED,
+      leaderCheckMs: env.LEADER_CHECK_MS,
     },
   }));

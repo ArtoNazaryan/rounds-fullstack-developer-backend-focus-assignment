@@ -18,6 +18,8 @@ const VALID_ENV = {
   POLL_CONCURRENCY: '10',
   POLL_TICK_MS: '1000',
   POLL_LEASE_SECONDS: '120',
+  BACKGROUND_JOBS_ENABLED: 'true',
+  LEADER_CHECK_MS: '5000',
 };
 
 describe('loadAppConfig', () => {
