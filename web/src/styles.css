@@ -51,3 +51,102 @@ body {
 .error {
   color: var(--danger);
 }
+
+.small {
+  font-size: 0.85rem;
+}
+
+.notice {
+  color: var(--warning-text);
+}
+
+input {
+  flex: 1;
+  padding: 7px 10px;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+button {
+  padding: 7px 14px;
+  font: inherit;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button.secondary {
+  color: var(--text);
+  background: #f9fafb;
+  border-color: var(--border);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.track-form {
+  margin-bottom: 16px;
+}
+
+.track-form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.competitor-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.competitor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.competitor-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.competitor-row a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.badge {
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  border-radius: 999px;
+}
+
+.badge-success {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+.badge-warning {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+
+.badge-danger {
+  color: var(--danger);
+  background: #fdecea;
+}
+
+.badge-neutral {
+  color: var(--muted);
+  background: #eef0f3;
+}
