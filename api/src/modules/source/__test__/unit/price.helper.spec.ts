@@ -24,6 +24,22 @@ describe('normalizePrice', () => {
     expect(normalizePrice(input)).toBe('Free');
   });
 
+  it('keeps the paid terms of a free-trial offer', () => {
+    expect(normalizePrice('Free trial, then  $29/mo')).toBe('Free trial, then $29/mo');
+  });
+
+  it('sees a price rise behind a free-trial offer as a change', () => {
+    expect(normalizePrice('Free trial, then $29/mo')).not.toBe(normalizePrice('Free trial, then $49/mo'));
+  });
+
+  it('treats differently written free plans as the same price', () => {
+    expect(normalizePrice('Free forever')).toBe(normalizePrice('$0/mo'));
+  });
+
+  it('treats differently written paid prices as the same price', () => {
+    expect(normalizePrice('$39/mo')).toBe(normalizePrice('USD 39 per month'));
+  });
+
   it('keeps an unreadable price as cleaned-up text', () => {
     expect(normalizePrice('  Contact   sales ')).toBe('Contact sales');
   });

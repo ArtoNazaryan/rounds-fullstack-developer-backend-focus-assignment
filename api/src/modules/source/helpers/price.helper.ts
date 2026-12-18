@@ -20,7 +20,7 @@ const PERIOD_SUFFIX: Readonly<Record<PricePeriod, string>> = {
   [PricePeriod.SeatMonth]: '/seat/mo',
 };
 
-const FREE_PATTERN = /^free\b/i;
+const FREE_PATTERN = /^free(?:\s+forever)?$/i;
 // "$39/mo", "€39.00 / month", "USD 39 per month", "CHF 39/mo"
 const PRICE_PATTERN = /^(?:([$€£])|([A-Z]{3})\s*)(\d+(?:\.\d+)?)\s*(.*)$/;
 
