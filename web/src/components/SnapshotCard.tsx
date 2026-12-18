@@ -9,7 +9,8 @@ import {
 import type { ITimelineEntry } from '../interfaces/timeline.interfaces';
 
 export function SnapshotCard({ entry }: { entry: ITimelineEntry }): ReactElement {
-  const { snapshot, foldedCount, oldestFetchedAt } = entry;
+  const { snapshot, folded } = entry;
+  const oldestFolded = folded.at(-1);
   const hasListing = snapshot.title !== null;
   const reason = snapshot.summaryUnavailableReason;
 
@@ -24,15 +25,19 @@ export function SnapshotCard({ entry }: { entry: ITimelineEntry }): ReactElement
 
   return (
     <li className={`snapshot${snapshot.changed ? ' snapshot-changed' : ''}`}>
-      <div className="snapshot-time">
-        {formatTime(snapshot.fetchedAt)}
-        {foldedCount > 0 && oldestFetchedAt && (
-          <span className="muted">
-            {' '}
-            · {foldedCount + 1} polls with no change since {formatTime(oldestFetchedAt)}
-          </span>
-        )}
-      </div>
+      <div className="snapshot-time">{formatTime(snapshot.fetchedAt)}</div>
+      {oldestFolded && (
+        <details className="snapshot-folded">
+          <summary>
+            {folded.length + 1} polls with no change since {formatTime(oldestFolded.fetchedAt)}
+          </summary>
+          <ul>
+            {[snapshot, ...folded].map((poll) => (
+              <li key={poll.id}>{formatTime(poll.fetchedAt)}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <div>
         <strong>{snapshot.title}</strong> — {snapshot.tagline}
       </div>

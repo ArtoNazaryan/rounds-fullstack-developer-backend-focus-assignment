@@ -183,6 +183,27 @@ button:disabled {
   color: var(--muted);
 }
 
+.snapshot-folded {
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.snapshot-folded summary {
+  cursor: pointer;
+}
+
+.snapshot-folded ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.load-older {
+  margin-top: 4px;
+}
+
 .snapshot-summary {
   margin: 8px 0 0;
   font-style: italic;

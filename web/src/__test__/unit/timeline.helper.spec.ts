@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PollOutcome } from '../../enums/poll-outcome.enum';
 import { SummaryUnavailableReason } from '../../enums/summary-unavailable-reason.enum';
-import { buildTimeline, noListingText, showsChangesInstead } from '../../helpers/timeline.helper';
+import {
+  buildTimeline,
+  mergeSnapshotPages,
+  noListingText,
+  showsChangesInstead,
+} from '../../helpers/timeline.helper';
+import { olderPageCursor, SNAPSHOT_PAGE_SIZE } from '../../hooks/useSnapshots';
 import type { ISnapshot } from '../../interfaces/snapshot.interfaces';
 
 let nextId = 0;
@@ -10,7 +16,7 @@ function makeSnapshot(outcome: PollOutcome, overrides: Partial<ISnapshot> = {}):
   nextId += 1;
   return {
     id: String(nextId),
-    fetchedAt: `2026-09-10T12:${String(60 - nextId).padStart(2, '0')}:00Z`,
+    fetchedAt: new Date(Date.UTC(2026, 8, 10, 12) - nextId * 60_000).toISOString(),
     outcome,
     title: 'Acme CRM',
     tagline: 'Simple CRM',
@@ -26,6 +32,33 @@ function makeSnapshot(outcome: PollOutcome, overrides: Partial<ISnapshot> = {}):
   };
 }
 
+describe('mergeSnapshotPages', () => {
+  it('joins pages in order and drops a snapshot already seen on a newer page', () => {
+    const newest = makeSnapshot(PollOutcome.Changed);
+    const middle = makeSnapshot(PollOutcome.Unchanged);
+    const oldest = makeSnapshot(PollOutcome.Unchanged);
+
+    expect(
+      mergeSnapshotPages([
+        [newest, middle],
+        [middle, oldest],
+      ]),
+    ).toEqual([newest, middle, oldest]);
+  });
+});
+
+describe('olderPageCursor', () => {
+  it('points at the oldest snapshot of a full page', () => {
+    const page = Array.from({ length: SNAPSHOT_PAGE_SIZE }, () => makeSnapshot(PollOutcome.Unchanged));
+
+    expect(olderPageCursor(page)).toBe(page.at(-1)?.id);
+  });
+
+  it('stops paging after a page that is not full', () => {
+    expect(olderPageCursor([makeSnapshot(PollOutcome.Unchanged)])).toBeUndefined();
+  });
+});
+
 describe('buildTimeline', () => {
   it('folds a run of unchanged polls into its newest entry', () => {
     const newest = makeSnapshot(PollOutcome.Unchanged);
@@ -34,7 +67,7 @@ describe('buildTimeline', () => {
 
     const timeline = buildTimeline([newest, middle, oldest]);
 
-    expect(timeline).toEqual([{ snapshot: newest, foldedCount: 2, oldestFetchedAt: oldest.fetchedAt }]);
+    expect(timeline).toEqual([{ snapshot: newest, folded: [middle, oldest] }]);
   });
 
   it('keeps changed, failed and first polls as separate entries', () => {

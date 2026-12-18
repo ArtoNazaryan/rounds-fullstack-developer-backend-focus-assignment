@@ -22,3 +22,8 @@ export interface ISnapshot {
   summaryError: string | null;
   error: string | null;
 }
+
+export interface ISnapshotPage {
+  limit: number;
+  before: string | null;
+}

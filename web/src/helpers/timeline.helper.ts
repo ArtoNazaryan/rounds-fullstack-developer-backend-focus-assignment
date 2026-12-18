@@ -3,6 +3,17 @@ import { SummaryUnavailableReason } from '../enums/summary-unavailable-reason.en
 import type { IFieldChange, ISnapshot } from '../interfaces/snapshot.interfaces';
 import type { ITimelineEntry } from '../interfaces/timeline.interfaces';
 
+export function mergeSnapshotPages(pages: readonly (readonly ISnapshot[])[]): ISnapshot[] {
+  const seen = new Set<string>();
+  const merged: ISnapshot[] = [];
+  for (const snapshot of pages.flat()) {
+    if (seen.has(snapshot.id)) continue;
+    seen.add(snapshot.id);
+    merged.push(snapshot);
+  }
+  return merged;
+}
+
 export function buildTimeline(snapshots: readonly ISnapshot[]): ITimelineEntry[] {
   const entries: ITimelineEntry[] = [];
   for (const snapshot of snapshots) {
@@ -10,10 +21,9 @@ export function buildTimeline(snapshots: readonly ISnapshot[]): ITimelineEntry[]
     const continuesRun =
       previous?.snapshot.outcome === PollOutcome.Unchanged && snapshot.outcome === PollOutcome.Unchanged;
     if (previous && continuesRun) {
-      previous.foldedCount += 1;
-      previous.oldestFetchedAt = snapshot.fetchedAt;
+      previous.folded.push(snapshot);
     } else {
-      entries.push({ snapshot, foldedCount: 0, oldestFetchedAt: null });
+      entries.push({ snapshot, folded: [] });
     }
   }
   return entries;
