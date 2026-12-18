@@ -150,3 +150,64 @@ button:disabled {
   color: var(--muted);
   background: #eef0f3;
 }
+
+.timeline-title {
+  margin: 18px 0 12px;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.snapshot {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.snapshot-changed {
+  border-left: 3px solid var(--accent);
+}
+
+.snapshot-compact {
+  padding: 8px 14px;
+  background: #fafafa;
+}
+
+.snapshot-time {
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.snapshot-summary {
+  margin: 8px 0 0;
+  font-style: italic;
+}
+
+.snapshot-reason {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.snapshot-problem {
+  color: var(--warning-text);
+}
+
+.snapshot-changes {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+}
+
+.snapshot-changes del {
+  color: var(--danger);
+}
+
+.snapshot-changes ins {
+  color: var(--success-text);
+  text-decoration: none;
+}
