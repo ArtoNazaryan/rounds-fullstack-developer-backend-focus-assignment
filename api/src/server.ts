@@ -2,11 +2,19 @@ import type { Server } from 'node:http';
 import { createApp } from './app.js';
 import { loadAppConfig } from './config/app-config.js';
 import { createLogger } from './config/logger.js';
+import { createDataSource } from './database/data-source.js';
 
 const config = loadAppConfig();
 const logger = createLogger(config.server);
 
-const app = createApp({ logger });
+const dataSource = createDataSource(config.database.url, { logger });
+await dataSource.initialize();
+if (config.database.runMigrations) {
+  const applied = await dataSource.runMigrations();
+  logger.info({ applied: applied.map((migration) => migration.name) }, '[Server] migrations applied');
+}
+
+const app = createApp({ logger, dataSource });
 const server: Server = app.listen(config.server.port, config.server.host, () => {
   logger.info(
     { host: config.server.host, port: config.server.port },
@@ -21,6 +29,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   shuttingDown = true;
   logger.info({ signal }, '[Server] shutting down');
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  await dataSource.destroy();
   process.exit(0);
 }
 

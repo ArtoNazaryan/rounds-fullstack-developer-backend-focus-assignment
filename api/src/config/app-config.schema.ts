@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const NODE_ENVS = ['development', 'production', 'test'] as const;
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
+const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
+
 /** Raw environment variables → typed, grouped config. Every variable is required: no hidden defaults. */
 export const appConfigSchema = z
   .object({
@@ -10,6 +12,8 @@ export const appConfigSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS),
     HOST: z.string().min(1),
     PORT: z.coerce.number().int().min(0).max(65_535),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    RUN_MIGRATIONS: booleanFlag,
   })
   .transform((env) => ({
     server: {
@@ -17,5 +21,9 @@ export const appConfigSchema = z
       logLevel: env.LOG_LEVEL,
       host: env.HOST,
       port: env.PORT,
+    },
+    database: {
+      url: env.DATABASE_URL,
+      runMigrations: env.RUN_MIGRATIONS,
     },
   }));
