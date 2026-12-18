@@ -1,0 +1,7 @@
+# Three API instances behind nginx: all serve the API and live events, one elected leader runs the jobs.
+#   docker compose -f docker-compose.yml -f docker-compose.scale.yml up --build
+services:
+  api:
+    ports: !reset []
+    deploy:
+      replicas: 3
