@@ -17,10 +17,12 @@ import { ListingSourceClient } from './modules/source/services/listing-source.cl
 import { RateLimiter } from './modules/source/services/rate-limiter.service.js';
 import type { ISummarizer } from './modules/summaries/interfaces/summary-request.interfaces.js';
 import { createSummaryJob } from './modules/summaries/jobs/summary.job.js';
+import { LlmUsageRepository } from './modules/summaries/repositories/llm-usage.repository.js';
 import { SummaryCacheRepository } from './modules/summaries/repositories/summary-cache.repository.js';
 import { SummaryRepository } from './modules/summaries/repositories/summary.repository.js';
 import { OpenAiSummarizer } from './modules/summaries/services/openai-summarizer.service.js';
 import { SummaryService } from './modules/summaries/services/summary.service.js';
+import { LlmUsageController } from './modules/summaries/controllers/llm-usage.controller.js';
 
 /** Tests replace external I/O (the HTTP source, the LLM) with fakes at these ports. */
 export interface IContainerOverrides {
@@ -35,6 +37,7 @@ export interface IContainer {
   summaryService: SummaryService;
   competitorController: CompetitorController;
   snapshotController: SnapshotController;
+  llmUsageController: LlmUsageController;
   backgroundJobs: BackgroundJobs;
 }
 
@@ -62,6 +65,7 @@ export function createContainer(
     dataSource,
     new SummaryRepository(dataSource),
     new SummaryCacheRepository(dataSource),
+    new LlmUsageRepository(dataSource),
     summarizer,
     config.llm,
     logger,
@@ -93,6 +97,7 @@ export function createContainer(
     summaryService,
     competitorController: new CompetitorController(competitorService),
     snapshotController: new SnapshotController(timelineService),
+    llmUsageController: new LlmUsageController(summaryService),
     backgroundJobs: new BackgroundJobs([
       createPollJob(scheduleService, pollerService, config.poll, logger),
       summaryJob,

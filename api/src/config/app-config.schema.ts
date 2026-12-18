@@ -34,6 +34,7 @@ export const appConfigSchema = z
     LLM_MAX_ATTEMPTS: positiveInt,
     LLM_RETRY_BASE_MS: positiveInt,
     LLM_CONCURRENCY: positiveInt,
+    LLM_DAILY_CAP: positiveInt,
     SUMMARY_TICK_MS: positiveInt,
   })
   .transform((env) => ({
@@ -73,6 +74,7 @@ export const appConfigSchema = z
       maxAttempts: env.LLM_MAX_ATTEMPTS,
       retryBaseMs: env.LLM_RETRY_BASE_MS,
       concurrency: env.LLM_CONCURRENCY,
+      dailyCap: env.LLM_DAILY_CAP,
       tickMs: env.SUMMARY_TICK_MS,
     },
   }));

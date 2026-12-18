@@ -6,4 +6,6 @@ export enum SummaryStatus {
   Failed = 'failed',
   /** The LLM answered, but with nothing we can show (empty, cut off or far too long). */
   Unusable = 'unusable',
+  /** The day's LLM budget was used up before this change got its turn. */
+  CapReached = 'cap_reached',
 }

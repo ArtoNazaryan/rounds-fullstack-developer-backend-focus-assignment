@@ -37,6 +37,15 @@ export interface ISummarizer {
 export interface ISummaryOptions {
   maxAttempts: number;
   retryBaseMs: number;
+  /** Most LLM calls per UTC day, retries included, across all instances. */
+  dailyCap: number;
+}
+
+export interface ILlmUsageDto {
+  /** UTC day, YYYY-MM-DD. */
+  day: string;
+  calls: number;
+  cap: number;
 }
 
 /** What the timeline shows about one poll's summary. */

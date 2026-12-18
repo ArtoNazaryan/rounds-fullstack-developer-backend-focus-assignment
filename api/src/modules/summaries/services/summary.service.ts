@@ -5,12 +5,14 @@ import type { Summary } from '../entities/summary.entity.js';
 import { SummaryStatus } from '../enums/summary-status.enum.js';
 import { LlmPermanentError, LlmUnusableResponseError } from '../errors/llm.errors.js';
 import type {
+  ILlmUsageDto,
   INewSummary,
   ISummarizer,
   ISummaryJob,
   ISummaryOptions,
   ISummaryView,
 } from '../interfaces/summary-request.interfaces.js';
+import type { LlmUsageRepository } from '../repositories/llm-usage.repository.js';
 import type { SummaryCacheRepository } from '../repositories/summary-cache.repository.js';
 import type { SummaryRepository } from '../repositories/summary.repository.js';
 
@@ -21,6 +23,7 @@ export class SummaryService {
     private readonly dataSource: DataSource,
     private readonly summaryRepository: SummaryRepository,
     private readonly cacheRepository: SummaryCacheRepository,
+    private readonly usageRepository: LlmUsageRepository,
     private readonly summarizer: ISummarizer,
     private readonly options: ISummaryOptions,
     private readonly logger: Logger,
@@ -45,6 +48,10 @@ export class SummaryService {
     );
   }
 
+  async usageToday(): Promise<ILlmUsageDto> {
+    return { ...(await this.usageRepository.today()), cap: this.options.dailyCap };
+  }
+
   /** One attempt at one summary. Never throws: every outcome ends in a stored state or a scheduled retry. */
   async process(job: ISummaryJob): Promise<void> {
     const summary = await this.summaryRepository.findPending(job.pollId);
@@ -58,6 +65,17 @@ export class SummaryService {
     if (cached) {
       await this.summaryRepository.markReady(this.dataSource.manager, summary.pollId, cached);
       this.logger.info({ pollId: summary.pollId }, '[SummaryService] summary served from cache, no LLM call');
+      return;
+    }
+
+    // Every call counts, retries included; cache hits above are free.
+    if (!(await this.usageRepository.tryReserve(this.options.dailyCap))) {
+      await this.summaryRepository.markFinal(
+        summary.pollId,
+        SummaryStatus.CapReached,
+        `daily cap of ${this.options.dailyCap} LLM calls reached`,
+      );
+      this.logger.warn({ pollId: summary.pollId }, '[SummaryService] daily LLM cap reached; summary skipped');
       return;
     }
 
