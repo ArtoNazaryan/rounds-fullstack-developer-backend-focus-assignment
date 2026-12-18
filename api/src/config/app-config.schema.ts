@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const NODE_ENVS = ['development', 'production', 'test'] as const;
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
+const positiveInt = z.coerce.number().int().positive();
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 /** Raw environment variables → typed, grouped config. Every variable is required: no hidden defaults. */
@@ -14,6 +15,10 @@ export const appConfigSchema = z
     PORT: z.coerce.number().int().min(0).max(65_535),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     RUN_MIGRATIONS: booleanFlag,
+    SOURCE_BASE_URL: z.url({ protocol: /^https?$/ }),
+    SOURCE_TIMEOUT_MS: positiveInt,
+    SOURCE_RATE_LIMIT_PER_SECOND: z.coerce.number().positive(),
+    SOURCE_MAX_RATE_LIMIT_RETRIES: z.coerce.number().int().min(0),
   })
   .transform((env) => ({
     server: {
@@ -25,5 +30,11 @@ export const appConfigSchema = z
     database: {
       url: env.DATABASE_URL,
       runMigrations: env.RUN_MIGRATIONS,
+    },
+    source: {
+      baseUrl: env.SOURCE_BASE_URL,
+      timeoutMs: env.SOURCE_TIMEOUT_MS,
+      rateLimitPerSecond: env.SOURCE_RATE_LIMIT_PER_SECOND,
+      maxRateLimitRetries: env.SOURCE_MAX_RATE_LIMIT_RETRIES,
     },
   }));

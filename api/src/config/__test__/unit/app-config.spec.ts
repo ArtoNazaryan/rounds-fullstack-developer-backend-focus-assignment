@@ -8,6 +8,10 @@ const VALID_ENV = {
   PORT: '3000',
   DATABASE_URL: 'postgres://localhost:5432/db',
   RUN_MIGRATIONS: 'true',
+  SOURCE_BASE_URL: 'http://localhost:4002',
+  SOURCE_TIMEOUT_MS: '10000',
+  SOURCE_RATE_LIMIT_PER_SECOND: '4',
+  SOURCE_MAX_RATE_LIMIT_RETRIES: '3',
 };
 
 describe('loadAppConfig', () => {
