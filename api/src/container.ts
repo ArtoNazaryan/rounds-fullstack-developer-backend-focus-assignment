@@ -12,6 +12,8 @@ import { ListingVersionRepository } from './modules/polling/repositories/listing
 import { PollRepository } from './modules/polling/repositories/poll.repository.js';
 import { PollerService } from './modules/polling/services/poller.service.js';
 import { TimelineService } from './modules/polling/services/timeline.service.js';
+import { RetentionService } from './modules/polling/services/retention.service.js';
+import { PeriodicJob } from './modules/maintenance/jobs/periodic.job.js';
 import type { IListingSource } from './modules/source/interfaces/listing-source.interfaces.js';
 import { ListingSourceClient } from './modules/source/services/listing-source.client.js';
 import { RateLimiter } from './modules/source/services/rate-limiter.service.js';
@@ -34,6 +36,7 @@ export interface IContainer {
   competitorService: CompetitorService;
   scheduleService: CompetitorScheduleService;
   pollerService: PollerService;
+  retentionService: RetentionService;
   summaryService: SummaryService;
   competitorController: CompetitorController;
   snapshotController: SnapshotController;
@@ -77,23 +80,39 @@ export function createContainer(
   );
 
   const pollRepository = new PollRepository(dataSource);
+  const versionRepository = new ListingVersionRepository(dataSource);
   const pollerService = new PollerService(
     dataSource,
     listingSource,
     scheduleService,
     pollRepository,
-    new ListingVersionRepository(),
+    versionRepository,
     summaryService,
     // A change means a summary is waiting: start it now instead of at the next tick.
     { ...config.poll, onChange: () => summaryJob.wake() },
     logger,
   );
   const timelineService = new TimelineService(competitorService, pollRepository, summaryService);
+  const retentionService = new RetentionService(
+    pollRepository,
+    versionRepository,
+    config.retention.days,
+    logger,
+  );
+  const retentionJob = new PeriodicJob(
+    {
+      name: 'retention',
+      intervalMs: config.retention.intervalMinutes * 60_000,
+      run: () => retentionService.purge(),
+    },
+    logger,
+  );
 
   return {
     competitorService,
     scheduleService,
     pollerService,
+    retentionService,
     summaryService,
     competitorController: new CompetitorController(competitorService),
     snapshotController: new SnapshotController(timelineService),
@@ -101,6 +120,7 @@ export function createContainer(
     backgroundJobs: new BackgroundJobs([
       createPollJob(scheduleService, pollerService, config.poll, logger),
       summaryJob,
+      retentionJob,
     ]),
   };
 }

@@ -28,4 +28,16 @@ export class PollRepository {
     }
     return query.getMany();
   }
+
+  /**
+   * Deletes one batch of polls older than the cutoff (their summaries go with them) and returns how many.
+   * Small batches keep each transaction short, so polling never waits behind a huge delete.
+   */
+  async deleteBatchOlderThan(cutoff: Date, batchSize: number): Promise<number> {
+    const [, deleted]: [unknown[], number] = await this.dataSource.query(
+      `DELETE FROM polls WHERE id IN (SELECT id FROM polls WHERE polled_at < $1 LIMIT $2)`,
+      [cutoff, batchSize],
+    );
+    return deleted;
+  }
 }

@@ -36,6 +36,8 @@ export const appConfigSchema = z
     LLM_CONCURRENCY: positiveInt,
     LLM_DAILY_CAP: positiveInt,
     SUMMARY_TICK_MS: positiveInt,
+    RETENTION_DAYS: positiveInt,
+    RETENTION_INTERVAL_MINUTES: positiveInt,
   })
   .transform((env) => ({
     server: {
@@ -76,5 +78,9 @@ export const appConfigSchema = z
       concurrency: env.LLM_CONCURRENCY,
       dailyCap: env.LLM_DAILY_CAP,
       tickMs: env.SUMMARY_TICK_MS,
+    },
+    retention: {
+      days: env.RETENTION_DAYS,
+      intervalMinutes: env.RETENTION_INTERVAL_MINUTES,
     },
   }));

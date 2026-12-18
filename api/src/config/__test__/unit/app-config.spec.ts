@@ -29,6 +29,8 @@ const VALID_ENV = {
   LLM_CONCURRENCY: '4',
   LLM_DAILY_CAP: '2000',
   SUMMARY_TICK_MS: '1000',
+  RETENTION_DAYS: '90',
+  RETENTION_INTERVAL_MINUTES: '60',
 };
 
 describe('loadAppConfig', () => {
