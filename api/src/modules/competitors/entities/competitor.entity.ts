@@ -29,4 +29,8 @@ export class Competitor {
 
   @Column({ type: 'timestamptz', name: 'last_changed_at', nullable: true })
   lastChangedAt!: Date | null;
+
+  /** First time the source returned a listing for this id; null means never found at source. */
+  @Column({ type: 'timestamptz', name: 'first_listed_at', nullable: true })
+  firstListedAt!: Date | null;
 }

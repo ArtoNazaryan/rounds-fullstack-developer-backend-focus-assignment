@@ -14,6 +14,7 @@ export class PollRepository {
     const query = this.dataSource.manager
       .createQueryBuilder(Poll, 'poll')
       .leftJoinAndSelect('poll.version', 'version')
+      .leftJoinAndSelect('poll.previousVersion', 'previousVersion')
       .where('poll.competitorId = :competitorId', { competitorId })
       .orderBy('poll.polledAt', 'DESC')
       .addOrderBy('poll.id', 'DESC')

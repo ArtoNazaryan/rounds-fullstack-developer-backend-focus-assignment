@@ -8,6 +8,7 @@ import { CreateCompetitors1797580000000 } from './migrations/1797580000000-Creat
 import { CreatePollHistory1797590000000 } from './migrations/1797590000000-CreatePollHistory.js';
 import { CreateSummaries1797600000000 } from './migrations/1797600000000-CreateSummaries.js';
 import { AddLlmDailyCap1797610000000 } from './migrations/1797610000000-AddLlmDailyCap.js';
+import { AddCompetitorFirstListedAt1797620000000 } from './migrations/1797620000000-AddCompetitorFirstListedAt.js';
 import { LlmUsage } from '../modules/summaries/entities/llm-usage.entity.js';
 import { Summary } from '../modules/summaries/entities/summary.entity.js';
 import { SummaryCacheEntry } from '../modules/summaries/entities/summary-cache.entity.js';
@@ -22,6 +23,7 @@ const MIGRATIONS = [
   CreatePollHistory1797590000000,
   CreateSummaries1797600000000,
   AddLlmDailyCap1797610000000,
+  AddCompetitorFirstListedAt1797620000000,
 ];
 
 export interface IDataSourceOptions {

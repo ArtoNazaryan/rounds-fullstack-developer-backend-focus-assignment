@@ -18,9 +18,9 @@ export class CompetitorService {
     private readonly logger: Logger,
   ) {}
 
-  async list(): Promise<ICompetitorDto[]> {
+  async list(now: Date = new Date()): Promise<ICompetitorDto[]> {
     const competitors = await this.competitorRepository.findActive();
-    return competitors.map(toCompetitorDto);
+    return competitors.map((competitor) => toCompetitorDto(competitor, now));
   }
 
   /**
@@ -45,7 +45,9 @@ export class CompetitorService {
     }
 
     this.logger.info({ competitorId: id, sourceStatus }, '[CompetitorService] competitor tracked');
-    return { id, sourceStatus };
+    const competitor = await this.competitorRepository.findById(id);
+    if (!competitor) throw notTrackedError(id);
+    return toCompetitorDto(competitor, new Date());
   }
 
   async remove(id: string): Promise<void> {
@@ -72,6 +74,17 @@ export class CompetitorService {
   }
 }
 
-function toCompetitorDto(competitor: Competitor): ICompetitorDto {
-  return { id: competitor.id, sourceStatus: competitor.sourceStatus };
+const RECENT_CHANGE_WINDOW_MS = 24 * 60 * 60 * 1_000;
+
+function toCompetitorDto(competitor: Competitor, now: Date): ICompetitorDto {
+  const lastChangedAt = competitor.lastChangedAt;
+  return {
+    id: competitor.id,
+    sourceStatus: competitor.sourceStatus,
+    everListed: competitor.firstListedAt !== null,
+    lastPolledAt: competitor.lastPolledAt?.toISOString() ?? null,
+    lastChangedAt: lastChangedAt?.toISOString() ?? null,
+    changedInLast24h:
+      lastChangedAt !== null && now.getTime() - lastChangedAt.getTime() <= RECENT_CHANGE_WINDOW_MS,
+  };
 }

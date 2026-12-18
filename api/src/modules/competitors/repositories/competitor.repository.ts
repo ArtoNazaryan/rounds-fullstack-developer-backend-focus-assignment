@@ -1,6 +1,6 @@
 import { In, IsNull, type DataSource, type EntityManager } from 'typeorm';
+import { SourceStatus as Status } from '../enums/source-status.enum.js';
 import { Competitor } from '../entities/competitor.entity.js';
-import type { SourceStatus } from '../enums/source-status.enum.js';
 import type { IPollBookkeeping } from '../interfaces/competitor-schedule.interfaces.js';
 
 export class CompetitorRepository {
@@ -13,6 +13,10 @@ export class CompetitorRepository {
     });
   }
 
+  findById(id: string): Promise<Competitor | null> {
+    return this.dataSource.manager.findOneBy(Competitor, { id });
+  }
+
   isActive(id: string): Promise<boolean> {
     return this.dataSource.manager.existsBy(Competitor, { id, removedAt: IsNull() });
   }
@@ -22,16 +26,22 @@ export class CompetitorRepository {
   }
 
   /** New competitors are due at once, so the first poll runs right after the add. */
-  async insert(manager: EntityManager, id: string, sourceStatus: SourceStatus): Promise<void> {
-    await manager.insert(Competitor, { id, sourceStatus, nextPollAt: () => 'now()' });
+  async insert(manager: EntityManager, id: string, sourceStatus: Status): Promise<void> {
+    await manager.insert(Competitor, {
+      id,
+      sourceStatus,
+      nextPollAt: () => 'now()',
+      ...(sourceStatus === Status.Listed ? { firstListedAt: () => 'now()' } : {}),
+    });
   }
 
-  async reactivate(manager: EntityManager, id: string, sourceStatus: SourceStatus): Promise<void> {
+  async reactivate(manager: EntityManager, id: string, sourceStatus: Status): Promise<void> {
     await manager.update(Competitor, id, {
       removedAt: null,
       sourceStatus,
       nextPollAt: () => 'now()',
       pollLeaseUntil: null,
+      ...(sourceStatus === Status.Listed ? { firstListedAt: () => 'COALESCE(first_listed_at, now())' } : {}),
     });
   }
 
@@ -79,6 +89,9 @@ export class CompetitorRepository {
       nextPollAt: bookkeeping.nextPollAt,
       pollLeaseUntil: null,
       ...(bookkeeping.sourceStatus ? { sourceStatus: bookkeeping.sourceStatus } : {}),
+      ...(bookkeeping.sourceStatus === Status.Listed
+        ? { firstListedAt: () => 'COALESCE(first_listed_at, now())' }
+        : {}),
       ...(bookkeeping.changed ? { lastChangedAt: bookkeeping.polledAt } : {}),
     });
   }

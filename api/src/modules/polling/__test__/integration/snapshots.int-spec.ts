@@ -95,6 +95,24 @@ describe('GET /api/competitors/:id/snapshots', () => {
     expect(nextPage.map((snapshot) => snapshot.outcome)).toEqual([PollOutcome.First]);
   });
 
+  it('explains every missing summary with a reason', async () => {
+    const snapshots = (await request(app).get(`/api/competitors/${ID}/snapshots`)).body as ISnapshotDto[];
+
+    expect(snapshots.map((snapshot) => snapshot.summaryUnavailableReason)).toEqual([
+      'generating',
+      'no_listing',
+      'first_snapshot',
+    ]);
+  });
+
+  it('lists the field changes on a changed poll', async () => {
+    const [changed, failed] = (await request(app).get(`/api/competitors/${ID}/snapshots`))
+      .body as ISnapshotDto[];
+
+    expect(changed?.changes).toEqual([{ field: 'price', before: '$39/mo', after: '$29/mo' }]);
+    expect(failed?.changes).toEqual([]);
+  });
+
   it('returns 404 not_tracked for an untracked competitor', async () => {
     const response = await request(app).get('/api/competitors/nobody/snapshots');
 
