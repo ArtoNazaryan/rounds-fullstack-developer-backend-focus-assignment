@@ -8,6 +8,7 @@ import { createCompetitorRouter } from './modules/competitors/routes/competitor.
 import { createHealthRouter } from './modules/health/routes/health.routes.js';
 import { createSnapshotRouter } from './modules/polling/routes/snapshot.routes.js';
 import { createLlmUsageRouter } from './modules/summaries/routes/llm-usage.routes.js';
+import { createEventsRouter } from './modules/events/routes/events.routes.js';
 
 export interface IAppDependencies {
   logger: Logger;
@@ -31,6 +32,7 @@ export function createApp(deps: IAppDependencies): Express {
   app.use(createCompetitorRouter(deps.container.competitorController));
   app.use(createSnapshotRouter(deps.container.snapshotController));
   app.use(createLlmUsageRouter(deps.container.llmUsageController));
+  app.use(createEventsRouter(deps.container.eventListener));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(deps.logger));

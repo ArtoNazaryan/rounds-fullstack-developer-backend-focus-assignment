@@ -7,6 +7,8 @@ import { createLogger } from './config/logger.js';
 import { createContainer } from './container.js';
 import { createDataSource } from './database/data-source.js';
 
+const SHUTDOWN_TIMEOUT_MS = 15_000;
+
 const config = loadAppConfig();
 const logger = createLogger(config.server);
 
@@ -18,6 +20,7 @@ if (config.database.runMigrations) {
 }
 
 const container = createContainer(dataSource, config, logger);
+await container.eventListener.start();
 const app = createApp({ logger, dataSource, container });
 const server: Server = app.listen(config.server.port, config.server.host, () => {
   logger.info(
@@ -53,8 +56,16 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, '[Server] shutting down');
+  // In-flight polls and LLM calls get a chance to finish, but never longer than this.
+  setTimeout(() => {
+    logger.error('[Server] shutdown took too long; exiting');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS).unref();
   await leaderElection?.stop();
+  // Open SSE streams would keep server.close() waiting forever.
+  server.closeAllConnections();
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  await container.eventListener.stop();
   await dataSource.destroy();
   process.exit(0);
 }

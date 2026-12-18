@@ -15,6 +15,8 @@ import type {
 import type { LlmUsageRepository } from '../repositories/llm-usage.repository.js';
 import type { SummaryCacheRepository } from '../repositories/summary-cache.repository.js';
 import type { SummaryRepository } from '../repositories/summary.repository.js';
+import { EventType } from '../../events/enums/event-type.enum.js';
+import type { EventPublisher } from '../../events/services/event-publisher.service.js';
 
 const MAX_RETRY_DELAY_MS = 5 * 60_000;
 
@@ -25,6 +27,7 @@ export class SummaryService {
     private readonly cacheRepository: SummaryCacheRepository,
     private readonly usageRepository: LlmUsageRepository,
     private readonly summarizer: ISummarizer,
+    private readonly eventPublisher: EventPublisher,
     private readonly options: ISummaryOptions,
     private readonly logger: Logger,
   ) {}
@@ -63,15 +66,19 @@ export class SummaryService {
       this.summarizer.model,
     );
     if (cached) {
-      await this.summaryRepository.markReady(this.dataSource.manager, summary.pollId, cached);
+      await this.dataSource.transaction(async (manager) => {
+        if (await this.summaryRepository.markReady(manager, summary.pollId, cached)) {
+          await this.notify(manager, summary);
+        }
+      });
       this.logger.info({ pollId: summary.pollId }, '[SummaryService] summary served from cache, no LLM call');
       return;
     }
 
     // Every call counts, retries included; cache hits above are free.
     if (!(await this.usageRepository.tryReserve(this.options.dailyCap))) {
-      await this.summaryRepository.markFinal(
-        summary.pollId,
+      await this.markFinal(
+        summary,
         SummaryStatus.CapReached,
         `daily cap of ${this.options.dailyCap} LLM calls reached`,
       );
@@ -90,7 +97,9 @@ export class SummaryService {
 
   private async saveReady(summary: Summary, text: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await this.summaryRepository.markReady(manager, summary.pollId, text);
+      if (await this.summaryRepository.markReady(manager, summary.pollId, text)) {
+        await this.notify(manager, summary);
+      }
       await this.cacheRepository.save(
         manager,
         summary.previousHash,
@@ -107,17 +116,36 @@ export class SummaryService {
 
     if (error instanceof LlmUnusableResponseError) {
       this.logger.warn(context, '[SummaryService] unusable LLM answer');
-      await this.summaryRepository.markFinal(summary.pollId, SummaryStatus.Unusable, message);
+      await this.markFinal(summary, SummaryStatus.Unusable, message);
       return;
     }
     if (error instanceof LlmPermanentError || attempt >= this.options.maxAttempts) {
       this.logger.error(context, '[SummaryService] summary failed for good');
-      await this.summaryRepository.markFinal(summary.pollId, SummaryStatus.Failed, message);
+      await this.markFinal(summary, SummaryStatus.Failed, message);
       return;
     }
 
     const delayMs = retryDelayMs(attempt, this.options.retryBaseMs, MAX_RETRY_DELAY_MS);
     this.logger.warn({ ...context, retryInMs: delayMs }, '[SummaryService] summary failed; will retry');
     await this.summaryRepository.scheduleRetry(summary.pollId, new Date(Date.now() + delayMs), message);
+  }
+
+  private async markFinal(
+    summary: Summary,
+    status: SummaryStatus.Failed | SummaryStatus.Unusable | SummaryStatus.CapReached,
+    error: string,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      if (await this.summaryRepository.markFinal(manager, summary.pollId, status, error)) {
+        await this.notify(manager, summary);
+      }
+    });
+  }
+
+  private notify(manager: EntityManager, summary: Summary): Promise<void> {
+    return this.eventPublisher.publish(manager, {
+      type: EventType.SummaryUpdated,
+      competitorId: summary.competitorId,
+    });
   }
 }

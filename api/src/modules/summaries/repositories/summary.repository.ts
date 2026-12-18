@@ -56,6 +56,7 @@ export class SummaryRepository {
   }
 
   async markFinal(
+    manager: EntityManager,
     pollId: string,
     status: Exclude<SummaryStatus, SummaryStatus.Pending | SummaryStatus.Ready>,
     error: string,

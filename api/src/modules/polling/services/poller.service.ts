@@ -5,6 +5,8 @@ import { diffListings } from '../../source/helpers/listing.helper.js';
 import type { IListingSource } from '../../source/interfaces/listing-source.interfaces.js';
 import type { INormalizedListing } from '../../source/interfaces/listing.interfaces.js';
 import type { SummaryService } from '../../summaries/services/summary.service.js';
+import { EventType } from '../../events/enums/event-type.enum.js';
+import type { EventPublisher } from '../../events/services/event-publisher.service.js';
 import type { ListingVersion } from '../entities/listing-version.entity.js';
 import { PollOutcome } from '../enums/poll-outcome.enum.js';
 import { decidePoll } from '../helpers/poll-decision.helper.js';
@@ -27,6 +29,7 @@ export class PollerService {
     private readonly pollRepository: PollRepository,
     private readonly versionRepository: ListingVersionRepository,
     private readonly summaryService: SummaryService,
+    private readonly eventPublisher: EventPublisher,
     private readonly options: IPollerOptions,
     private readonly logger: Logger,
   ) {}
@@ -79,6 +82,7 @@ export class PollerService {
       ...(decision.sourceStatus ? { sourceStatus: decision.sourceStatus } : {}),
       changed: poll.outcome === PollOutcome.Changed,
     });
+    await this.eventPublisher.publish(manager, { type: EventType.PollRecorded, competitorId });
     return poll.outcome;
   }
 

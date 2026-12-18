@@ -24,6 +24,8 @@ import { SummaryCacheRepository } from './modules/summaries/repositories/summary
 import { SummaryRepository } from './modules/summaries/repositories/summary.repository.js';
 import { OpenAiSummarizer } from './modules/summaries/services/openai-summarizer.service.js';
 import { SummaryService } from './modules/summaries/services/summary.service.js';
+import { EventListener } from './modules/events/services/event-listener.service.js';
+import { EventPublisher } from './modules/events/services/event-publisher.service.js';
 import { LlmUsageController } from './modules/summaries/controllers/llm-usage.controller.js';
 
 /** Tests replace external I/O (the HTTP source, the LLM) with fakes at these ports. */
@@ -42,6 +44,8 @@ export interface IContainer {
   snapshotController: SnapshotController;
   llmUsageController: LlmUsageController;
   backgroundJobs: BackgroundJobs;
+  /** Runs on every instance (not only the leader): each one serves its own SSE clients. */
+  eventListener: EventListener;
 }
 
 /** Builds every service once and wires the dependencies by hand: small enough not to need a DI framework. */
@@ -59,6 +63,7 @@ export function createContainer(
       logger,
     );
   const summarizer = overrides.summarizer ?? new OpenAiSummarizer(config.llm);
+  const eventPublisher = new EventPublisher();
 
   const competitorRepository = new CompetitorRepository(dataSource);
   const competitorService = new CompetitorService(dataSource, competitorRepository, listingSource, logger);
@@ -70,6 +75,7 @@ export function createContainer(
     new SummaryCacheRepository(dataSource),
     new LlmUsageRepository(dataSource),
     summarizer,
+    eventPublisher,
     config.llm,
     logger,
   );
@@ -88,6 +94,7 @@ export function createContainer(
     pollRepository,
     versionRepository,
     summaryService,
+    eventPublisher,
     // A change means a summary is waiting: start it now instead of at the next tick.
     { ...config.poll, onChange: () => summaryJob.wake() },
     logger,
@@ -122,5 +129,6 @@ export function createContainer(
       summaryJob,
       retentionJob,
     ]),
+    eventListener: new EventListener({ databaseUrl: config.database.url, reconnectBaseMs: 1_000 }, logger),
   };
 }
